@@ -49,10 +49,6 @@
   --lg-blur: blur(24px) saturate(190%);
   --lg-blur-heavy: blur(34px) saturate(210%);
   --spring: cubic-bezier(0.32, 1.28, 0.48, 1);
-
-  box-sizing: border-box;
-  padding-top: env(safe-area-inset-top, 0px);
-  padding-bottom: env(safe-area-inset-bottom, 0px);
 }
 
 @media(prefers-color-scheme:dark){
@@ -140,10 +136,12 @@
 }
 
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-html,body{height:100%;margin:0}
+html,body{height:100%;height:100dvh;margin:0}
 
 /* Ambient Refractive Backdrop */
 body{
+  padding-top: env(safe-area-inset-top, 0px);
+  padding-bottom: env(safe-area-inset-bottom, 0px);
   background:
     radial-gradient(110% 80% at 10% 0%, rgba(136, 216, 224, 0.42) 0%, transparent 55%),
     radial-gradient(90% 75% at 92% 14%, rgba(164, 206, 245, 0.36) 0%, transparent 52%),
@@ -236,7 +234,7 @@ header h1{
 .ib:hover{background:var(--lg-surface)}
 .ib:active{transform:scale(0.90)}
 #ai,#cs{
-  font-size:12px !important;
+  font-size:12px;
   font-weight:600;
   width:auto !important;
   padding:0 12px !important;
@@ -372,7 +370,7 @@ main{flex:1;min-height:0;display:flex;flex-direction:column;position:relative}
   border-color:var(--ac);
   box-shadow:var(--lg-shadow-sm);
 }
-.hp .pc{width:calc(var(--cs)*.92)!important;height:calc(var(--cs)*1.02)!important;font-size:calc(var(--cs)*.4)!important;display:flex}
+.hp .pc{width:calc(var(--cs)*.92);height:calc(var(--cs)*1.02);font-size:calc(var(--cs)*.4);display:flex}
 .cnt{position:absolute;left:-3px;top:-2px;font-size:calc(var(--cs)*.38);font-weight:800;color:var(--trayt)!important;text-shadow:0 1px 2px rgba(255,255,255,0.6)}
 
 #bw{
@@ -828,6 +826,7 @@ main{flex:1;min-height:0;display:flex;flex-direction:column;position:relative}
   transition:background .15s ease;
 }
 .sh div:hover,.sh label:hover{background:var(--sel)}
+.sh .st,.sh .st div{cursor:default;background:transparent!important}
 .sh input,.sh textarea,.sh select{
   width:calc(100% - 44px);
   margin:6px 22px;
@@ -946,11 +945,12 @@ navigator.serviceWorker.register('coi-sw.js').then(r=>{r.update();if(r.active&&!
 <section class="v" id="tree"><div id="tbar"><select id="tfm"><option value="all">すべての手</option><option value="main">本譜のみ</option><option value="sente">先手が優勢（+200超）</option><option value="gote">後手が優勢（-200未満）</option><option value="even">互角（±200以内）</option><option value="win">勝勢（±1200超）</option><option value="good">好手</option><option value="q">疑問手以上</option><option value="bad">悪手以上</option><option value="unan">未解析の手</option><option value="sg">解析の提案（緑）</option><option value="nw">初見の変化（実戦から追加）</option><option value="cm">コメントあり</option></select><button class="ab" id="tfx">分岐を全部開く</button><button class="ab" id="tfc">分岐を全部閉じる</button><button class="ab" id="tfh">現在の手へ</button><span id="tfn"></span></div><div id="tr"></div><div class="zb"><button id="zi">＋</button><button id="zo">−</button></div></section>
 </main><div id="toast"></div>
 <script>
+const $=s=>document.querySelector(s),P={歩:'と',香:'杏',桂:'圭',銀:'全',角:'馬',飛:'龍'},U={};for(const k in P)U[P[k]]=k;
+
 /* Specular highlight tracking for Liquid Glass refraction feel */
 {const gl=$('#lg-glow'),mv=e=>{const p=e.touches?e.touches[0]:e;if(p&&gl){gl.style.setProperty('--mx',p.clientX+'px');gl.style.setProperty('--my',p.clientY+'px')}};
 window.addEventListener('pointermove',mv,{passive:true});window.addEventListener('touchmove',mv,{passive:true})}
 
-const $=s=>document.querySelector(s),P={歩:'と',香:'杏',桂:'圭',銀:'全',角:'馬',飛:'龍'},U={};for(const k in P)U[P[k]]=k;
 const LN={と:'と',杏:'成香',圭:'成桂',全:'成銀',馬:'馬',龍:'龍'},RK='一二三四五六七八九',HO='飛角金銀桂香歩';
 let G=[],g=null,cur=null,sel=null,view='home',flip=false,open=null,tab=1;
 try{G=JSON.parse(localStorage.getItem('kifu')||'[]')}catch(e){}
@@ -1305,7 +1305,7 @@ $('#trh').onclick=()=>{TR.hint=true;rGame()};$('#trr').onclick=()=>trStart(g,TR.
 $('#ntr').onclick=trPick;
 function batchFrom(force){if(!EN.ready){toast('エンジンを起動してください');return}if(EN.batch){batchStop();return}const ps=path(),i=ps.indexOf(cur);batchRun(i<0?[g.root,...ps]:ps.slice(i),force)}
 function aiDlg(){const o=document.createElement('div');o.className='ov';const s=document.createElement('div');s.className='sh';s.style.cssText='max-height:85vh;overflow:auto';
-s.innerHTML=`<div style="font-weight:700;padding:10px 22px">AI設定</div><div class="st" style="padding:0 12px"><label>探索方式<span><select id="sm"><option value="infinite">無制限</option><option value="movetime">時間(秒)</option><option value="nodes">ノード数</option><option value="depth">深さ</option></select> <input type="number" id="sv" min="1"></span></label><label>スレッド数<input type="number" id="sth" min="1" max="256"></label><label>ハッシュ(MB)<select id="shs">${[16,32,64,128,256,512,1024,2048,4096,8192,16384,32768].map(v=>'<option>'+v+'</option>').join('')}</select></label><label>候補手数(MultiPV)<input type="number" id="smp" min="1" max="5"></label><div style="color:var(--sub);font-size:12px;padding:6px 10px">この端末の論理コア数: ${navigator.hardwareConcurrency||'不明'}。「適用」で反映されます（解析中でも再起動は不要です）。</div></div><div style="padding:8px 22px 0;font-weight:700">評価値の色分け（点の色）</div><div class="st" style="padding:0 12px"><label><span>色をつける</span><input type="checkbox" id="evon"></label><label><span>先手 やや有利／優勢／勝勢</span><span><input type="color" id="evs0"><input type="color" id="evs1"><input type="color" id="evs2"></span></label><label><span>後手 やや有利／優勢／勝勢</span><span><input type="color" id="evg0"><input type="color" id="evg1"><input type="color" id="evg2"></span></label><label><span>互角（±200以内）</span><input type="color" id="evgr"></label><div style="color:var(--sub);font-size:12px;padding:4px 10px">解析済みの手に、グラフ・指し手リスト・ツリーで点が付きます。±200以内は灰色、それを超えると、やや有利→優勢→勝勢の順に色が濃くなります。</div><div id="evr" style="color:var(--sub);padding:6px 10px">色を初期値に戻す</div></div><div style="padding:8px 22px 0;font-weight:700">手の判定（好手・悪手）</div><div class="st" style="padding:0 12px"><label><span>判定を表示</span><input type="checkbox" id="jdon"></label><label><span>疑問手（損失が次以上）</span><input type="number" id="jdq" min="0"></label><label><span>悪手（損失が次以上）</span><input type="number" id="jdb" min="0"></label><label><span>大悪手（損失が次以上）</span><input type="number" id="jdx" min="0"></label><label><span>好手（次善手との差が次以上）</span><input type="number" id="jdg" min="0"></label><div style="color:var(--sub);font-size:12px;padding:4px 10px">損失は、最善手を指した場合と比べた評価値の下がり幅です。前後の局面が解析済みの手だけ判定します。好手は、最善手で、次善手との差が大きいときに付きます（候補手数2以上が必要）。</div></div><div class="ok" id="sap">適用</div><div id="srs" style="color:var(--sub);text-align:center">初期値に戻す</div>`;
+s.innerHTML=`<div style="font-weight:700;padding:10px 22px">AI設定</div><div class="st" style="padding:0 12px"><label>探索方式<span><select id="sm"><option value="infinite">無制限</option><option value="movetime">時間(秒)</option><option value="nodes">ノード数</option><option value="depth">深さ</option></select> <input type="number" id="sv" min="1"></span></label><label>スレッド数<input type="number" id="sth" min="1" max="256"></label><label>ハッシュ(MB)<select id="shs">${[16,32,64,128,256,512,1024,2048,4096,8192,16384,32768].map(v=>'<option>'+v+'</option>').join('')}</select></label><label>候補手数(MultiPV)<input type="number" id="smp" min="1" max="5"></label><div style="color:var(--sub);font-size:12px;padding:6px 10px">この端末の論理コア数: ${navigator.hardwareConcurrency||'不明'}。「適用」で反映されます（解析中でも再起動は不要です）。</div></div><div style="padding:8px 22px 0;font-weight:700">評価値の色分け（点の色）</div><div class="st" style="padding:0 12px"><label><span>色をつける</span><input type="checkbox" id="evon"></label><label><span>先手 やや有利／優勢／勝勢</span><span><input type="color" id="evs0"><input type="color" id="evs1"><input type="color" id="evs2"></span></label><label><span>後手 やや有利／優勢／勝勢</span><span><input type="color" id="evg0"><input type="color" id="evg1"><input type="color" id="evg2"></span></label><label><span>互角（±200以内）</span><input type="color" id="evgr"></label><div style="color:var(--sub);font-size:12px;padding:4px 10px">解析済みの手に、グラフ・指し手リスト・ツリーで点が付きます。±200以内は灰色、それを超えると、やや有利→優勢→勝勢の順に色が濃くなります。</div><div id="evr" style="color:var(--sub);padding:6px 10px;cursor:pointer">色を初期値に戻す</div></div><div style="padding:8px 22px 0;font-weight:700">手の判定（好手・悪手）</div><div class="st" style="padding:0 12px"><label><span>判定を表示</span><input type="checkbox" id="jdon"></label><label><span>疑問手（損失が次以上）</span><input type="number" id="jdq" min="0"></label><label><span>悪手（損失が次以上）</span><input type="number" id="jdb" min="0"></label><label><span>大悪手（損失が次以上）</span><input type="number" id="jdx" min="0"></label><label><span>好手（次善手との差が次以上）</span><input type="number" id="jdg" min="0"></label><div style="color:var(--sub);font-size:12px;padding:4px 10px">損失は、最善手を指した場合と比べた評価値の下がり幅です。前後の局面が解析済みの手だけ判定します。好手は、最善手で、次善手との差が大きいときに付きます（候補手数2以上が必要）。</div></div><div class="ok" id="sap">適用</div><div id="srs" style="color:var(--sub);text-align:center">初期値に戻す</div>`;
 o.append(s);o.onclick=e=>{if(e.target===o)o.remove()};document.body.append(o);stUI();fillEvc();jdFill();$('#evr').onclick=()=>{Object.assign(EVC,EVC_DEF());saveEVC();fillEvc()};
 $('#sm').onchange=()=>{ST.mode=$('#sm').value;saveST();stUI()};
 $('#sap').onclick=()=>{stRead();readEvc();jdRead();o.remove();applyOpts();rGame();toast('設定を保存しました')};
