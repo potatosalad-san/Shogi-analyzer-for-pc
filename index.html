@@ -1018,7 +1018,7 @@ function parseKif(tx){const root={ch:[],c:''};root.st=init();let n=root,path=[],
 for(const raw of tx.split(/\r?\n/)){const l=raw.trim();
 const vm=l.match(/^変化[：:]\s*(\d+)/);if(vm){const N=+vm[1];let src=[];for(const q of lines)if(q.length>=N-1)src=q;path=src.slice(0,N-1);lines.push(path);n=path.length?path[path.length-1]:root;continue}
 if(l[0]==='*'){n.c=(n.c?n.c+'\n':'')+l.slice(1).trim();continue}
-const r=l.replace(/[０-９]/g,c=>FW.indexOf(c)).match(/^(\d+)\s+(同\s*|[1-9][一二三四五六七八九1-9])(成香|成桂|成銀|[歩香桂銀金角飛玉王と馬龍룡])(成)?(打|\((\d)(\d)\))?/);
+const r=l.replace(/[０-９]/g,c=>FW.indexOf(c)).match(/^(\d+)\s+(同\s*|[1-9][一二三四五六七八九1-9])(成香|成桂|成銀|[歩香桂銀金角飛玉王と馬龍竜])(成)?(打|\((\d)(\d)\))?/);
 if(!r)continue;const st=getSt(n);let tx_,ty;
 if(r[2][0]==='同'){if(!st.last)continue;[tx_,ty]=st.last}else{tx_=+r[2][0];ty=isNaN(r[2][1])?RK.indexOf(r[2][1])+1:+r[2][1]}
 const nm={成香:'杏',成桂:'圭',成銀:'全',竜:'龍',王:'玉'}[r[3]]||r[3];let m;
@@ -1254,7 +1254,7 @@ function applyOpts(){if(!EN.ready)return;if(EN.busy){EN.opt=true;EN.yn.postMessa
 function stUI(){const m=ST.mode;$('#sm').value=m;$('#sv').value=m==='nodes'?ST.n:m==='depth'?ST.d:ST.t;$('#sv').step=m==='movetime'?'0.5':'1';$('#sv').style.display=m==='infinite'?'none':'';$('#sth').value=ST.th;$('#shs').value=ST.hash;$('#smp').value=ST.mpv}
 function stRead(){const m=$('#sm').value,v=+$('#sv').value||1;ST.mode=m;if(m==='nodes')ST.n=Math.max(1000,Math.round(v));else if(m==='depth')ST.d=Math.min(60,Math.max(1,Math.round(v)));else ST.t=Math.min(300,Math.max(.5,v));
 ST.th=Math.min(256,Math.max(1,Math.round(+$('#sth').value||1)));ST.hash=+$('#shs').value;ST.mpv=Math.min(5,Math.max(1,Math.round(+$('#smp').value||1)));saveST();stUI()}
-const SF={歩:'P',香:'L',桂:'N',銀:'S',金:'G',角:'B',飛:'R',金:'G',玉:'K'},LP={P:'歩',L:'香',N:'桂',S:'銀',G:'金',B:'角',R:'飛'};
+const SF={歩:'P',香:'L',桂:'N',銀:'S',金:'G',角:'B',飛:'R',玉:'K'},LP={P:'歩',L:'香',N:'桂',S:'銀',G:'金',B:'角',R:'飛'};
 function toSfen(st,n){const r=[];for(let y=1;y<=9;y++){let t='',e=0;for(let x=9;x>=1;x--){const c=st.b[y][x];if(!c){e++;continue}if(e){t+=e;e=0}let l=SF[U[c.p]||c.p];if(U[c.p])l='+'+l;t+=c.s?l.toLowerCase():l}if(e)t+=e;r.push(t)}
 let h='';for(const s of[0,1])for(const p of'飛角金銀桂香歩'){const k=st.h[s][p]||0;if(k>0)h+=(k>1?k:'')+(s?SF[p].toLowerCase():SF[p])}
 return r.join('/')+' '+(st.side?'w':'b')+' '+(h||'-')+' '+n}
@@ -1312,7 +1312,7 @@ function pvStep(d){if(!PVW)return;PVW.k=Math.max(0,Math.min(PVW.pv.length,PVW.k+
 function pvEnd(){PVW=null;rGame()}
 function pvAdd(){if(!PVW)return;const p=PVW.pv.slice(0,PVW.k);PVW=null;p.forEach(u=>addMove(fromUsi(u)))}
 function drawArrows(){const bw=$('#bw'),bd=$('#bd');bw.querySelectorAll('svg.arw').forEach(x=>x.remove());
-let L=(AN&&AN.node===cur&&AN.sc)?AN:n.an;let L=(AN&&AN.node===cur&&AN.lines)||{};if(!L[1]&&AN&&AN.node===cur&&AN.pv)L={...L,1:{pv:AN.pv}};
+let L=(AN&&AN.node===cur&&AN.lines)||{};if(!L[1]&&AN&&AN.node===cur&&AN.pv)L={...L,1:{pv:AN.pv}};
 if(TR&&TR.on){const ex=cur.ch.find(c=>!c.sg);L=ex&&TR.hint&&!TR.done?{1:{pv:[toUsi(ex.m)]}}:{}}
 const br=bd.getBoundingClientRect(),wr=bw.getBoundingClientRect(),W=wr.width,H=wr.height;if(!br.width||!W)return;
 const cs=(br.width-15)/9,ox=br.left-wr.left,oy=br.top-wr.top,cx=f=>ox+(flip?f-1:9-f)*cs+cs/2,cy=r=>oy+15+(flip?9-r:r-1)*cs+cs/2,col=['#e53935','#fb8c00','#1e88e5'],side=getSt(cur).side,hand=$('#h'+(side===(flip?1:0)?1:0));let h='';
@@ -1331,13 +1331,13 @@ function suggest(n){if(!EN.sug||!n.an||n.an.part||isSg(n))return;const a=n.an;if
 let st=getSt(n);try{const lab0=label(st,fromUsi(a.pv[0]));const old=n.ch.filter(c=>c.sg&&c.lab!==lab0);
 if(old.length){n.ch=n.ch.filter(c=>!old.includes(c));for(let q=cur;q;q=q.par)if(old.includes(q)){cur=n;break}}
 if(n.ch.some(c=>c.lab===lab0))return;let p=n;
-for(const u of a.pv.slice(0,6)){if(!UR.test(u))break;const m=fromUsi(u),lab=label(st,m);st=apply(st,m);const c={m,lab,c:'',ch:[],par:p,c:'',sg:true,st};p.ch.push(c);p=c}}catch(e){}}
-function sgRoot(){for(let q=cur;q;q=q.par)if(q.sg&&!(q.par&&q.par.sg))return q;return cur.ch.find(c=>!c.sg)||null}
+for(const u of a.pv.slice(0,6)){if(!UR.test(u))break;const m=fromUsi(u),lab=label(st,m);st=apply(st,m);const c={m,lab,ch:[],par:p,c:'',sg:true,st};p.ch.push(c);p=c}}catch(e){}}
+function sgRoot(){for(let q=cur;q;q=q.par)if(q.sg&&!(q.par&&q.par.sg))return q;return cur.ch.find(c=>c.sg)||null}
 function sgAccept(r){const l=[],f=n=>{if(n.sg){l.push(n);delete n.sg}n.ch.forEach(f)};f(r);hpush({t:'sga',l});save();rGame()}
 function sgDrop(r){const p=r.par,i0=p.ch.indexOf(r);p.ch=p.ch.filter(c=>c!==r);hpush({t:'del',p,n:r,i:i0});for(let q=cur;q;q=q.par)if(q===r){cur=p;break}save();rGame()}
 function allNodes(){const a=[g.root],f=n=>n.ch.forEach(c=>{if(!c.sg){a.push(c);f(c)}});f(g.root);return a}
 function batchRun(list,force){axStop(false);const ps=(force?list:list.filter(n=>!n.an||n.an.part)).filter(n=>!n.sg);if(!ps.length){toast('解析する手がありません');return}EN.origin=cur;EN.batch=ps.slice();EN.bN=ps.length;EN.bForce=force;EN.off=false;nextB()}
-function batchStop(){EN.batch=null;if(EN.origin){cur=EN.origin;EN.origin=null}rGame()}
+function batchStop(){EN.batch=null;if(EN.busy){EN.skip=true;EN.yn.postMessage('stop')}if(EN.origin){cur=EN.origin;EN.origin=null}rGame()}
 function batchMenu(){if(!EN.ready){toast('エンジンを起動してください');return}if(EN.batch){batchStop();return}
 sheet([['この局面から：すべて（再解析）',()=>batchFrom(true)],['この局面から：未解析のみ',()=>batchFrom(false)],['この変化：未解析のみ',()=>batchRun([g.root,...path()],false)],['この変化：すべて（再解析）',()=>batchRun([g.root,...path()],true)],['全分岐：未解析のみ',()=>batchRun(allNodes(),false)],['全分岐：すべて（再解析）',()=>batchRun(allNodes(),true)]])}
 document.addEventListener('keydown',e=>{if(TR&&TR.on)return;if(view!=='game'||/INPUT|TEXTAREA|SELECT/.test((e.target||{}).tagName||''))return;
@@ -1516,17 +1516,21 @@ let w=W('usiok');P('usi');await w;if(NAT&&EN.eid){localStorage.setItem('eol:'+EN
 const nnData = await idb('readonly', 'nn').catch(() => null);
 const progData = await idb('readonly', 'progress').catch(() => null);
 
-if(yn.FS && yn.FS.writeFile){
-  try{ yn.FS.mkdir('/eval') }catch(e){}
-  if(nnData){
-    yn.FS.writeFile('/eval/nn.bin', new Uint8Array(nnData));
-  }
-  if(progData){
-    yn.FS.writeFile('/eval/progress.bin', new Uint8Array(progData));
-  }
-  if(nnData || progData){
+if((nnData || progData) && (NAT || !EN.needEval)){
+  /* 内蔵評価関数あり（水匠5内蔵など）の場合はそちらを優先 */
+} else if(nnData || progData){
+  if(yn.FS && yn.FS.writeFile){
+    try{ yn.FS.mkdir('/eval') }catch(e){}
+    if(nnData){
+      yn.FS.writeFile('/eval/nn.bin', new Uint8Array(nnData));
+    }
+    if(progData){
+      yn.FS.writeFile('/eval/progress.bin', new Uint8Array(progData));
+    }
     P('setoption name EvalDir value /eval');
-    EN.src = '内蔵(nn.bin & progress.bin)';
+    EN.src = progData ? '内蔵(nn.bin & progress.bin)' : '内蔵(nn.bin)';
+  } else {
+    say('このエンジンはファイルシステムを公開していないため、nn.binを渡せません。内蔵評価関数で動作します。');
   }
 }
 
