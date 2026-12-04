@@ -897,11 +897,17 @@ main{flex:1;min-height:0;display:flex;flex-direction:column;position:relative}
 
 /* Responsive Layouts */
 @media(min-width:600px) and (orientation:portrait){#bd{max-width:min(calc(100vw - 110px),58vh)}}
-@media(max-width:819px){
+@media not all and (min-width:820px) and (min-height:560px) and (orientation:landscape){
   #game.on #bw{order:0;margin:8px 12px 0}
   #game.on #ctl{order:1}
-  #game.on #mid{order:2}
+  #game.on #split{order:2}
+  #game.on #mid{order:3}
+  #game.us #bd{max-width:var(--bsz)!important}
 }
+#split{display:flex;align-items:center;justify-content:center;height:24px;flex:none;cursor:ns-resize;touch-action:none;user-select:none;-webkit-user-select:none}
+#split span{width:48px;height:5px;border-radius:3px;background:var(--ln);transition:background .15s,width .15s}
+#split.drag span,#split:hover span{background:var(--ac);width:68px}
+@media(min-width:820px) and (min-height:560px) and (orientation:landscape){#split{display:none}}
 @media(min-width:820px) and (min-height:560px) and (orientation:landscape){
   #game.on{
     display:grid;
@@ -932,6 +938,15 @@ main{flex:1;min-height:0;display:flex;flex-direction:column;position:relative}
 }
 
 @font-face{font-family:'Shoryu';src:url('fonts/shoryu.woff2') format('woff2'),url('fonts/shoryu.ttf') format('truetype'),url('fonts/shoryu.otf') format('opentype');font-display:swap}
+#warnc{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);z-index:30;max-width:86vw;width:max-content;padding:18px 22px;background:var(--card,#fff);color:var(--fg,#111);border:3px solid #e53935;border-radius:14px;box-shadow:0 12px 40px rgba(0,0,0,.35);font-size:16px;font-weight:700;line-height:1.6;text-align:center;display:none;cursor:pointer}
+#ctl button{min-width:0;padding:0 1px}
+@media(max-width:420px){#ctl button{font-size:16px}#ctl #fl,#ctl #ba,#ctl #tb{font-size:12px!important}}
+@keyframes tnIn{from{opacity:0;transform:translateY(-16px) scale(.94)}to{opacity:1;transform:none}}
+.tn.grow{animation:tnIn .42s cubic-bezier(.2,.8,.2,1) both}
+@keyframes tfade{from{opacity:0}to{opacity:1}}
+#tr.tanim svg{animation:tfade .6s ease-out both}
+@keyframes treeIn{from{clip-path:inset(0 0 100% 0);opacity:.4}to{clip-path:inset(0 0 0 0);opacity:1}}
+#tree.tin{animation:treeIn .55s cubic-bezier(.2,.8,.2,1)}
 </style><script>
 if(!self.crossOriginIsolated&&'serviceWorker' in navigator&&location.protocol==='https:'){const n=+sessionStorage.getItem('coi')||0,rl=()=>{if(n<3){sessionStorage.setItem('coi',n+1);location.reload()}};
 navigator.serviceWorker.addEventListener('controllerchange',rl);
@@ -940,12 +955,12 @@ navigator.serviceWorker.register('coi-sw.js').then(r=>{r.update();if(r.active&&!
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Yuji+Boku&family=Yuji+Mai&family=Yuji+Syuku&family=Zen+Antique&text=%E6%AD%A9%E5%85%B5%E9%A6%99%E8%BB%8A%E6%A1%82%E9%A6%AC%E9%8A%80%E5%B0%86%E9%87%91%E7%8E%8B%E7%8E%89%E9%A3%9B%E8%A7%92%E9%BE%8D%E6%88%90%E3%81%A8%E5%85%A8%E5%9C%AD%E6%9D%8F&display=swap">
 </head><body>
 <div id="lg-glow"></div>
-<header><button class="ib" id="bk" style="display:none">←</button><h1 id="ttl">棋譜ラボ</h1><button class="ib" id="undo" title="変更を戻す" style="font-size:19px;width:36px;display:none">↶</button><button class="ib" id="redo" title="変更を進める" style="font-size:19px;width:36px;display:none">↷</button><button class="ib" id="ai">AI設定</button><button class="ib" id="cs">☁</button><button class="ib" id="mn">⋮</button></header>
+<header><button class="ib" id="bk" style="display:none">←</button><h1 id="ttl">棋譜ラボ</h1><button class="ib" id="cs">☁</button><button class="ib" id="mn">⋮</button></header>
 <main>
-<section class="v on" id="home"><div class="hbar"><div class="pills"><button class="pill on">棋譜</button><button class="pill" id="ntr">練習</button><button class="pill" data-t>設定</button></div><button class="fab" id="fab">＋ 新規</button></div><div id="list"></div></section>
+<section class="v on" id="home"><div class="hbar"><div class="pills"><button class="pill on">棋譜</button><button class="pill" id="ntr">練習</button><button class="pill" id="nst">設定</button></div><button class="fab" id="fab">＋ 新規</button></div><div id="list"></div></section>
 <section class="v" id="game"><div id="bw"><div class="hand" id="h0"></div><div id="bd"></div><div class="hand" id="h1"></div></div>
-<div id="mid"><div id="ml"></div><div id="rt"><div id="trb" style="display:none"></div><div class="tabs"><div class="a" id="t1">コメント</div></div><textarea id="cm" placeholder="コメントを入力"></textarea><div id="an" style="display:none"><div id="ang"></div><div id="anr"></div><div id="anc"></div></div></div></div>
-<div id="ctl"><button id="b0">«</button><button id="b1">‹</button><button id="b2">›</button><button id="b3">»</button><button id="fl" style="font-size:14px;font-weight:700">反転</button><button id="ba" style="font-size:14px;font-weight:700">解析</button><button id="tb" style="font-size:14px;font-weight:700">分岐</button></div></section>
+<div id="split" title="ドラッグで盤面の大きさを変更（ダブルタップで元に戻す）"><span></span></div><div id="mid"><div id="ml"></div><div id="rt"><div id="trb" style="display:none"></div><div class="tabs"><div class="a" id="t1">コメント</div></div><textarea id="cm" placeholder="コメントを入力"></textarea><div id="an" style="display:none"><div id="ang"></div><div id="anr"></div><div id="anc"></div></div></div></div>
+<div id="ctl"><button id="b0">«</button><button id="b1">‹</button><button id="b2">›</button><button id="b3">»</button><button id="undo" title="変更を戻す" style="font-size:19px">↶</button><button id="redo" title="変更を進める" style="font-size:19px">↷</button><button id="fl" style="font-size:14px;font-weight:700">反転</button><button id="ba" style="font-size:14px;font-weight:700">解析</button><button id="tb" style="font-size:14px;font-weight:700">分岐</button></div></section>
 <section class="v" id="tree"><div id="tbar"><select id="tfm"><option value="all">すべての手</option><option value="main">本譜のみ</option><option value="sente">先手が優勢（+200超）</option><option value="gote">後手が優勢（-200未満）</option><option value="even">互角（±200以内）</option><option value="win">勝勢（±1200超）</option><option value="good">好手</option><option value="q">疑問手以上</option><option value="bad">悪手以上</option><option value="unan">未解析の手</option><option value="sg">解析の提案（緑）</option><option value="ax">自動探索の記録（黄緑）</option><option value="nw">初見の変化（実戦から追加）</option><option value="cm">コメントあり</option></select><button class="ab" id="tfx">分岐を全部開く</button><button class="ab" id="tfc">分岐を全部閉じる</button><button class="ab" id="tfh">現在の手へ</button><span id="tfn"></span></div><div id="tr"></div><div class="zb"><button id="zi">＋</button><button id="zo">−</button></div></section>
 </main><div id="toast"></div>
 <script>
@@ -963,8 +978,12 @@ let cdb=null,cuid=null;
 function persist(){try{localStorage.setItem('kifu',JSON.stringify(G,rep))}catch(e){}}
 function save(){if(g){g.t=Date.now();cloudSave(g)}persist()}
 const ck=id=>id.replace(/[^\w-]/g,'_'),cref=o=>cdb.doc('users/'+cuid+'/kifu/'+ck(o.id));
-function setSt(s){const b=$('#cs');if(!b)return;b.dataset.s=s;b.textContent={off:'ログイン',sync:'⟳',ok:'☁✓',err:'⚠'}[s];b.style.fontSize=s==='off'?'12px':'16px'}
-function cloudSave(o){if(!cdb)return;clearTimeout(o._tm);setSt('sync');o._tm=setTimeout(()=>push(o),800)}
+function setSt(s){const b=$('#cs');if(!b)return;b.dataset.s=s;b.textContent={off:'ログイン',sync:'⟳',wait:'☁…',ok:'☁✓',err:'⚠'}[s];b.style.fontSize=s==='off'?'12px':'16px'}
+const CLOUD_WAIT=15000,PEND=new Set();
+function cloudSave(o){if(!cdb)return;clearTimeout(o._tm);PEND.add(o);setSt('wait');o._tm=setTimeout(()=>{PEND.delete(o);setSt('sync');push(o)},CLOUD_WAIT)}
+function cloudFlush(){if(!cdb||!PEND.size)return;PEND.forEach(o=>{clearTimeout(o._tm);push(o)});PEND.clear()}
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden')cloudFlush()});
+window.addEventListener('pagehide',cloudFlush);
 function push(o){const j=JSON.stringify(o.root,rep);if(new Blob([j]).size>950000){setSt('err');toast('クラウド保存の上限（約1MB）を超えました');return Promise.resolve()}
 return cref(o).set({gid:o.id,title:o.title,t:o.t,json:j,kind:o.kind||null,me:o.me==null?null:o.me}).then(()=>setSt('ok'),()=>setSt('err'))}
 function tomb(o){if(cdb)cref(o).set({gid:o.id,del:true,t:Date.now()}).catch(()=>{})}
@@ -975,6 +994,9 @@ if(!l)G.push({id:k,title:x.title,t:x.t,root:JSON.parse(x.json),kind:x.kind||unde
 for(const o of G){const x=cl[o.id];if(!x||o.t>x.t)await push(o)}
 persist();setSt('ok');if(view==='home')render()}catch(e){console.error(e);setSt('err')}}
 function toast(t){const e=$('#toast');e.textContent=t;e.style.display='block';setTimeout(()=>e.style.display='none',1600)}
+let WCT=null;
+function warnC(t,ms){let e=document.getElementById('warnc');if(!e){e=document.createElement('div');e.id='warnc';e.onclick=()=>{e.style.display='none';clearTimeout(WCT)};document.body.append(e)}
+e.textContent=t;e.style.display='block';clearTimeout(WCT);WCT=setTimeout(()=>{e.style.display='none'},ms||6000)}
 function init(){const b=[];for(let y=0;y<=9;y++)b.push(Array(10).fill(null));const k='香桂銀金玉金銀桂香';
 for(let x=1;x<=9;x++){b[1][x]={p:k[x-1],s:1};b[9][x]={p:k[x-1],s:0};b[3][x]={p:'歩',s:1};b[7][x]={p:'歩',s:0}}
 b[2][8]={p:'飛',s:1};b[2][2]={p:'角',s:1};b[8][2]={p:'飛',s:0};b[8][8]={p:'角',s:0};return{b,h:[{},{}],side:0,last:null}}
@@ -1010,7 +1032,7 @@ function line(n,d){const al=[];for(;n;n=n.ch.find(c=>!c.sg),d++){s+=d+' '+fm(n)+
 al.forEach(([a,d])=>{s+='\n変化：'+d+'手\n';line(a,d)})}
 line(g.root.ch.find(c=>!c.sg),1);return s}
 function show(v){view=v;['home','game','tree'].forEach(x=>$('#'+x).classList.toggle('on',x===v));$('#bk').style.display=v==='home'?'none':'';
-$('#mn').style.display=v==='tree'?'none':'';$('#ttl').textContent=v==='home'?'棋譜ラボ':v==='tree'?'分岐ツリー':g.title;render()}
+$('#mn').style.display=v==='tree'?'none':'';$('#ttl').textContent=v==='home'?'棋譜ラボ':v==='tree'?'分岐ツリー':g.title;if(v==='tree'&&TANIM()){TA={all:true,base:0};const tr=$('#tree');tr.classList.remove('tin');void tr.offsetWidth;tr.classList.add('tin');setTimeout(()=>tr.classList.remove('tin'),700)}render()}
 function render(){histBtn();if(view==='home')rHome();else if(view==='game')rGame();else rTree()}
 function fmt(t){const d=new Date(t),p=n=>String(n).padStart(2,'0');return`${d.getFullYear()}/${p(d.getMonth()+1)}/${p(d.getDate())} ${p(d.getHours())}:${p(d.getMinutes())}`}
 function rHome(){const L=$('#list');L.innerHTML='';if(!G.length)L.innerHTML='<p style="padding:24px;color:var(--sub)">棋譜がありません。上の「＋ 新規」から作成してください。</p>';
@@ -1038,7 +1060,7 @@ function importText(t,title){t=t.replace(/^\ufeff/,'').trim();let root,ti=title,
 if(t[0]==='{'){const o=JSON.parse(t);if(o.format!=='kifu-note'||!o.root)throw new Error('形式が違います');root=o.root;meta={kind:o.kind,me:o.me};if(!ti||ti==='無題')ti=o.title||ti}else root=parseKif(t);
 const o=mkGame(ti||'無題',root);if(meta){if(meta.kind)o.kind=meta.kind;if(meta.me!=null)o.me=meta.me}openGame(o);save()}
 function importFile(){const i=document.createElement('input');i.type='file';i.accept='.kif,.kifu,.json,.txt';i.onchange=async()=>{const f=i.files[0];if(!f)return;try{importText(await f.text(),f.name.replace(/\.[^.]+$/,''))}catch(e){toast('取り込めません: '+e.message)}};i.click()}
-function gMenu(home){if(!g){sheet([['駒の書体を選ぶ',fontMenu]]);return}sheet([['駒の書体を選ぶ',fontMenu],['この棋譜で手順練習',()=>trSide(g)],['実戦の振り返り（ミス一覧）',()=>reviewDlg()],['研究棋譜に取り込む（初見の変化）',()=>mergePick(g)],['自分の手番を設定',()=>askMe()],['名前を変更',()=>dlg('名前を変更',g.title,0,t=>{g.title=t;save();if(!home)$('#ttl').textContent=t;render()})],
+function gMenu(home){if(!g){sheet([['設定（書体・色・判定）',setDlg],['AI設定',aiDlg]]);return}sheet([['設定（書体・色・判定）',setDlg],['AI設定',aiDlg],['この棋譜で手順練習',()=>trSide(g)],['実戦の振り返り（ミス一覧）',()=>reviewDlg()],['研究棋譜に取り込む（初見の変化）',()=>mergePick(g)],['自分の手番を設定',()=>askMe()],['名前を変更',()=>dlg('名前を変更',g.title,0,t=>{g.title=t;save();if(!home)$('#ttl').textContent=t;render()})],
 ['書き出し・コピー',exportMenu],
 ['削除',()=>{const d=g;G=G.filter(x=>x!==g);g=null;persist();tomb(d);show('home')},'dg']])}
 $('#fab').onclick=()=>sheet([['新規作成',()=>dlg('新規棋譜','',0,t=>{const o=mkGame(t);openGame(o);save()})],['KIF／JSONテキストを取り込む',()=>dlg('取り込み','',1,(t,k)=>{try{importText(k||'',t)}catch(e){toast('取り込めません: '+e.message)}})],['ファイルから取り込む（.kif／.json）',importFile],['実戦の棋譜を追加（手番を選んで振り返り）',practiceAdd]]);
@@ -1146,7 +1168,7 @@ sh.querySelectorAll('[data-k]').forEach(d=>d.onclick=()=>{ov.remove();openGame(o
 $('#rvA').onclick=()=>{ov.remove();if(!EN.ready){toast('解析タブでエンジンを起動してください');return}openGame(o);batchRun([o.root,...ml],false)};
 $('#rvM').onclick=()=>{ov.remove();mergePick(o)}}
 const H={u:[],r:[],g:null};
-function histBtn(){const u=$('#undo'),r=$('#redo');if(!u)return;const on=(view==='game'||view==='tree')&&!(typeof TR!=='undefined'&&TR&&TR.on);u.style.display=r.style.display=on?'':'none';u.style.opacity=H.u.length?1:.35;r.style.opacity=H.r.length?1:.35}
+function histBtn(){const u=$('#undo'),r=$('#redo');if(!u)return;const on=!(typeof TR!=='undefined'&&TR&&TR.on);u.style.display=r.style.display=on?'':'none';u.style.opacity=H.u.length?1:.35;r.style.opacity=H.r.length?1:.35}
 function hpush(op){H.u.push(op);if(H.u.length>100)H.u.shift();H.r.length=0;histBtn()}
 function hApply(op,undo){const rm=()=>{op.p.ch=op.p.ch.filter(c=>c!==op.n);for(let q=cur;q;q=q.par)if(q===op.n){cur=op.p;break}},ins=()=>{if(!op.p.ch.includes(op.n))op.p.ch.splice(Math.min(op.i,op.p.ch.length),0,op.n)};
 if(op.t==='add'){if(undo)rm();else{ins();cur=op.n}}else if(op.t==='del'){if(undo){ins();cur=op.n}else rm()}else if(op.t==='sga'){op.l.forEach(n=>{if(undo)n.sg=true;else delete n.sg})}}
@@ -1161,6 +1183,8 @@ const top=fl?0:1;w.append(hand(top));const bd=document.createElement('div');bd.c
 const xs=fl?[1,2,3,4,5,6,7,8,9]:[9,8,7,6,5,4,3,2,1],ys=fl?[9,8,7,6,5,4,3,2,1]:[1,2,3,4,5,6,7,8,9];
 ys.forEach(y=>xs.forEach(x=>{const c=document.createElement('div'),p=st.b[y][x];c.className='c'+(st.last&&st.last[0]===x&&st.last[1]===y?' l':'');if(p)c.append(pcEl(p.p,p.s,(p.s===1)!==fl));bd.append(c)}));
 w.append(bd);w.append(hand(1-top));return w}
+let TA=null;
+const TANIM=()=>{try{const v=localStorage.getItem('tanim');return v==null?!matchMedia('(prefers-reduced-motion: reduce)').matches:v==='1'}catch(e){return true}};
 const TF=Object.assign({mode:'all'},(()=>{try{return JSON.parse(localStorage.getItem('tf')||'{}')}catch(e){return{}}})());
 let COLS=new WeakSet(),TFS=null;
 function tfMatch(n,m){const v=nodeEv(n);switch(m){case'nw':return !!n.nw;case'ax':return !!n.ax;case'sente':return v!=null&&v>200;case'gote':return v!=null&&v<-200;case'even':return v!=null&&Math.abs(v)<=200;case'win':return v!=null&&Math.abs(v)>1200;case'unan':return v==null;case'sg':return !!n.sg;case'cm':return !!(n.c&&n.c.trim());
@@ -1171,10 +1195,10 @@ TFS=new Set();const f=n=>n.ch.forEach(c=>{if(tfMatch(c,m)){TFS.add(c);for(let q=
 function tfCnt(n,keep){let c=0;const f=x=>x.ch.forEach(k=>{if(!keep||keep.has(k)){c++;f(k)}});f(n);return c}
 function tfInfo(keep){const e=$('#tfn');if(!e)return;let tot=0;const f=n=>n.ch.forEach(c=>{tot++;f(c)});f(g.root);e.textContent=keep?(TFS?'一致 '+TFS.size+'手 / 全'+tot+'手':'表示 '+keep.size+'手 / 全'+tot+'手'):'全'+tot+'手'}
 {$('#tfm').value=TF.mode;$('#tfm').onchange=e=>{TF.mode=e.target.value;try{localStorage.setItem('tf',JSON.stringify(TF))}catch(x){}rTree()};
-$('#tfx').onclick=()=>{COLS=new WeakSet();rTree(true)};
+$('#tfx').onclick=()=>{COLS=new WeakSet();if(TANIM())TA={all:true,base:0};rTree(true)};
 $('#tfc').onclick=()=>{const anc=new Set();for(let q=cur;q;q=q.par)anc.add(q);const f=n=>{if(n!==g.root&&n.ch.filter(c=>!c.sg).length>1&&!anc.has(n))COLS.add(n);n.ch.forEach(f)};f(g.root);rTree(true)};
 $('#tfh').onclick=()=>{const c=document.querySelector('#tr .tn.cu');if(c)c.scrollIntoView({block:'center',inline:'center'})}}
-function rTree(ks){const t=$('#tr'),sl=t.scrollLeft,sy=t.scrollTop;t.innerHTML='';if(!g.root.ch.length){t.textContent='指し手がありません';return}
+function rTree(ks){const TAL=TA;TA=null;const t=$('#tr'),sl=t.scrollLeft,sy=t.scrollTop;t.innerHTML='';if(!g.root.ch.length){t.textContent='指し手がありません';return}
 const keep=tfKeep(),vk=n=>COLS.has(n)?[]:n.ch.filter(c=>!keep||keep.has(c));tfInfo(keep);if(keep&&!keep.size){t.textContent='条件に合う手がありません';return}
 const W=140,H=50,BW=124,BH=36,L=[];let nx=0,md=1;
 function kids(n,d,c,v){vk(n).forEach((k,i)=>lay(k,d,i?++nx:c,v||i>0))}
@@ -1186,10 +1210,11 @@ if(p){const x1=cx(p.c),y1=ty(p.d)+BH;sv+=x1==x2?`M${x1} ${y1}V${y2}`:`M${x1} ${y
 else if(o.c>0){sv+=`M${cx(0)} ${ym}H${x2}V${y2}`}});
 t.innerHTML=`<div style="position:relative;width:${w}px;height:${h}px"><svg width="${w}" height="${h}" style="position:absolute;left:0;top:0"><path d="${sv}" fill="none" style="stroke:var(--sub);stroke-width:1.5;opacity:.6"/></svg></div>`;
 const box=t.firstChild;L.forEach(o=>{const b=document.createElement('div');b.className='tn'+(o.v?' v':'')+(o.n.sg?' sg':'')+(o.n.ax?' ax':'')+(TFS&&!TFS.has(o.n)?' dim':'')+(o.n===cur?' cu':'');
-b.style.cssText=`left:${o.c*W+(W-BW)/2}px;top:${ty(o.d)}px;width:${BW}px;height:${BH}px`;b.textContent=o.d+'.'+o.n.lab;{if(o.n.ax){const e=document.createElement('em');e.className='jb ax';e.textContent='自動';e.style.cssText='position:absolute;top:-9px;right:-4px;margin:0';b.append(e)}const jd=judgeOf(o.n);if(jd&&jd.kind){const e=document.createElement('em');e.className='jb '+jd.kind;e.textContent=JL[jd.kind];b.append(e)}if(o.n.nw){const e=document.createElement('em');e.className='jb nw';e.textContent='初見';b.append(e)}}{const ev=nodeEv(o.n);if(EVC.on&&ev!=null){const dt=document.createElement('b');dt.className='dot';dt.style.cssText='background:'+evColor(ev)+';position:absolute;left:6px;top:50%;margin-top:-5px';b.append(dt)}}
-{const nb=o.n.ch.filter(c=>!keep||keep.has(c)).length,cl=COLS.has(o.n);if(nb>1||cl){const tg=document.createElement('span');tg.className='tgl';tg.textContent=cl?'▸'+tfCnt(o.n,keep):'▾';tg.title=cl?'分岐を開く':'分岐を閉じる';tg.onclick=e=>{e.stopPropagation();if(cl)COLS.delete(o.n);else COLS.add(o.n);rTree(true)};b.style.paddingRight='26px';b.append(tg)}}
+b.style.cssText=`left:${o.c*W+(W-BW)/2}px;top:${ty(o.d)}px;width:${BW}px;height:${BH}px`;if(TAL&&(TAL.all||TAL.set.has(o.n))){b.classList.add('grow');b.style.animationDelay=Math.min((o.d-TAL.base)*45,650)+'ms'}b.textContent=o.d+'.'+o.n.lab;{if(o.n.ax){const e=document.createElement('em');e.className='jb ax';e.textContent='自動';e.style.cssText='position:absolute;top:-9px;right:-4px;margin:0';b.append(e)}const jd=judgeOf(o.n);if(jd&&jd.kind){const e=document.createElement('em');e.className='jb '+jd.kind;e.textContent=JL[jd.kind];b.append(e)}if(o.n.nw){const e=document.createElement('em');e.className='jb nw';e.textContent='初見';b.append(e)}}{const ev=nodeEv(o.n);if(EVC.on&&ev!=null){const dt=document.createElement('b');dt.className='dot';dt.style.cssText='background:'+evColor(ev)+';position:absolute;left:6px;top:50%;margin-top:-5px';b.append(dt)}}
+{const nb=o.n.ch.filter(c=>!keep||keep.has(c)).length,cl=COLS.has(o.n);if(nb>1||cl){const tg=document.createElement('span');tg.className='tgl';tg.textContent=cl?'▸'+tfCnt(o.n,keep):'▾';tg.title=cl?'分岐を開く':'分岐を閉じる';tg.onclick=e=>{e.stopPropagation();if(cl){COLS.delete(o.n);if(TANIM()){const ss=new Set(),f=x=>x.ch.forEach(k=>{ss.add(k);f(k)});f(o.n);TA={set:ss,base:o.d}}}else COLS.add(o.n);rTree(true)};b.style.paddingRight='26px';b.append(tg)}}
 b.onclick=()=>{cur=o.n;sel=null;show('game')};box.append(b)});
 const wr=document.createElement('div');t.append(wr);wr.append(box);box.style.transformOrigin='0 0';TZ={box,wr,w,h};applyZ();
+t.classList.toggle('tanim',!!TAL);if(TAL)setTimeout(()=>t.classList.remove('tanim'),900);
 if(ks){t.scrollLeft=sl;t.scrollTop=sy}else{const c=box.querySelector('.cu');if(c)c.scrollIntoView({block:'center',inline:'center'})}}
 let Z=1,TZ=null,pd=0;
 function applyZ(){if(!TZ)return;TZ.box.style.transform=`scale(${Z})`;TZ.wr.style.width=TZ.w*Z+'px';TZ.wr.style.height=TZ.h*Z+'px'}
@@ -1207,8 +1232,8 @@ setSt('off');$('#cs').onclick=()=>{if(!cdb){window.fbLogin?window.fbLogin():toas
 const ENGINE_URLS=['engine/yaneuraou.halfkp.js','engine/yaneuraou.halfkp.noeval.js','engine/yaneuraou.js'];
 const EN={yn:null,ready:false,busy:false,pend:false,last:null,auto:true,ms:3000,src:'内蔵',node:null,log:[],sug:true,off:false};let AN=null;
 const AX={on:false,steps:0,reason:''};
-function axStop(msg){if(!AX.on&&msg==null)return;AX.on=false;if(msg)AX.reason=msg;if(EN.busy)EN.yn.postMessage('stop');if(msg)toast(msg);rAnr(true)}
-function axStart(){if(!EN.ready){toast('エンジンを起動してください');return}if(AX.on){axStop('自動探索を停止しました');return}if(ST.mode==='infinite'){toast('AI設定が「無制限」のため自動探索はできません（時間・深さ・ノード数を指定してください）');return}if(TR&&TR.on){toast('手順練習中は自動探索できません');return}AX.on=true;AX.steps=0;AX.reason='探索中…';delete cur.an;AN=null;EN.off=false;EN.batch=null;EN.last=cur;analyze();rGame()}
+function axStop(msg,big){if(!AX.on&&msg==null)return;AX.on=false;if(msg)AX.reason=msg;if(EN.busy)EN.yn.postMessage('stop');if(msg){if(big)warnC(msg);else toast(msg)}rAnr(true)}
+function axStart(){if(!EN.ready){toast('エンジンを起動してください');return}if(AX.on){axStop('自動探索を停止しました');return}if(ST.mode==='infinite'){warnC('AI設定が「無制限」のため自動探索はできません（時間・深さ・ノード数を指定してください）');return}if(TR&&TR.on){toast('手順練習中は自動探索できません');return}AX.on=true;AX.steps=0;AX.reason='探索中…';delete cur.an;AN=null;EN.off=false;EN.batch=null;EN.last=cur;analyze();rGame()}
 function axFinish(reason){AX.on=false;AX.reason=reason;save();rGame();toast(reason)}
 function axStep(b,LV){if(!AX.on)return;const n=EN.node||cur,st=getSt(n),sc=LV&&LV.sc;
 if(!b||b==='resign'||b==='win'||b==='none'||!UR.test(b)){axFinish('決着がつきました（'+b+'）');return}
@@ -1323,12 +1348,34 @@ $('#trh').onclick=()=>{TR.hint=true;rGame()};$('#trr').onclick=()=>trStart(g,TR.
 $('#ntr').onclick=trPick;
 function batchFrom(force){if(!EN.ready){toast('エンジンを起動してください');return}if(EN.batch){batchStop();return}const ps=path(),i=ps.indexOf(cur);batchRun(i<0?[g.root,...ps]:ps.slice(i),force)}
 function aiDlg(){const o=document.createElement('div');o.className='ov';const s=document.createElement('div');s.className='sh';s.style.cssText='max-height:85vh;overflow:auto';
-s.innerHTML=`<div style="font-weight:700;padding:10px 22px">AI設定</div><div class="st" style="padding:0 12px"><label>探索方式<span><select id="sm"><option value="infinite">無制限</option><option value="movetime">時間(秒)</option><option value="nodes">ノード数</option><option value="depth">深さ</option></select> <input type="number" id="sv" min="1"></span></label><label>スレッド数<input type="number" id="sth" min="1" max="256"></label><label>ハッシュ(MB)<select id="shs">${[16,32,64,128,256,512,1024,2048,4096,8192,16384,32768].map(v=>'<option>'+v+'</option>').join('')}</select></label><label>候補手数(MultiPV)<input type="number" id="smp" min="1" max="5"></label><div style="color:var(--sub);font-size:12px;padding:6px 10px">この端末の論理コア数: ${navigator.hardwareConcurrency||'不明'}。「適用」で反映されます（解析中でも再起動は不要です）。※自動探索モードでは「無制限」は使えません。</div></div><div style="padding:8px 22px 0;font-weight:700">評価値の色分け（点の色）</div><div class="st" style="padding:0 12px"><label><span>色をつける</span><input type="checkbox" id="evon"></label><label><span>先手 やや有利／優勢／勝勢</span><span><input type="color" id="evs0"><input type="color" id="evs1"><input type="color" id="evs2"></span></label><label><span>後手 やや有利／優勢／勝勢</span><span><input type="color" id="evg0"><input type="color" id="evg1"><input type="color" id="evg2"></span></label><label><span>互角（±200以内）</span><input type="color" id="evgr"></label><div style="color:var(--sub);font-size:12px;padding:4px 10px">解析済みの手に、グラフ・指し手リスト・ツリーで点が付きます。±200以内は灰色、それを超えると、やや有利→優勢→勝勢の順に色が濃くなります。</div><div id="evr" style="color:var(--sub);padding:6px 10px;cursor:pointer">色を初期値に戻す</div></div><div style="padding:8px 22px 0;font-weight:700">手の判定（好手・悪手）</div><div class="st" style="padding:0 12px"><label><span>判定を表示</span><input type="checkbox" id="jdon"></label><label><span>疑問手（損失が次以上）</span><input type="number" id="jdq" min="0"></label><label><span>悪手（損失が次以上）</span><input type="number" id="jdb" min="0"></label><label><span>大悪手（損失が次以上）</span><input type="number" id="jdx" min="0"></label><label><span>好手（次善手との差が次以上）</span><input type="number" id="jdg" min="0"></label><div style="color:var(--sub);font-size:12px;padding:4px 10px">損失は、最善手を指した場合と比べた評価値の下がり幅です。前後の局面が解析済みの手だけ判定します。好手は、最善手で、次善手との差が大きいときに付きます（候補手数2以上が必要）。</div></div><div class="ok" id="sap">適用</div><div id="srs" style="color:var(--sub);text-align:center">初期値に戻す</div>`;
-o.append(s);o.onclick=e=>{if(e.target===o)o.remove()};document.body.append(o);stUI();fillEvc();jdFill();$('#evr').onclick=()=>{Object.assign(EVC,EVC_DEF());saveEVC();fillEvc()};
-$('#sm').onchange=()=>{ST.mode=$('#sm').value;if(ST.mode==='infinite'&&AX.on)axStop('AI設定が「無制限」に変更されたため自動探索を停止しました');saveST();stUI()};
-$('#sap').onclick=()=>{stRead();readEvc();jdRead();if(ST.mode==='infinite'&&AX.on)axStop('AI設定が「無制限」に変更されたため自動探索を停止しました');o.remove();applyOpts();rGame();toast('設定を保存しました')};
-$('#srs').onclick=()=>{Object.assign(ST,DEF());ST.v=2;saveST();stUI();applyOpts();Object.assign(JD,JD_DEF());saveJD();jdFill()}}
-$('#ai').onclick=aiDlg;
+s.innerHTML=`<div style="font-weight:700;padding:10px 22px">AI設定</div><div class="st" style="padding:0 12px"><label>探索方式<span><select id="sm"><option value="infinite">無制限</option><option value="movetime">時間(秒)</option><option value="nodes">ノード数</option><option value="depth">深さ</option></select> <input type="number" id="sv" min="1"></span></label><label>スレッド数<input type="number" id="sth" min="1" max="256"></label><label>ハッシュ(MB)<select id="shs">${[16,32,64,128,256,512,1024,2048,4096,8192,16384,32768].map(v=>'<option>'+v+'</option>').join('')}</select></label><label>候補手数(MultiPV)<input type="number" id="smp" min="1" max="5"></label><div style="color:var(--sub);font-size:12px;padding:6px 10px">この端末の論理コア数: ${navigator.hardwareConcurrency||'不明'}。「適用」で反映されます（解析中でも再起動は不要です）。※自動探索モードでは「無制限」は使えません。</div></div><div class="ok" id="sap">適用</div><div id="srs" style="color:var(--sub);text-align:center">初期値に戻す</div>`;
+o.append(s);o.onclick=e=>{if(e.target===o)o.remove()};document.body.append(o);stUI();
+$('#sm').onchange=()=>{ST.mode=$('#sm').value;if(ST.mode==='infinite'&&AX.on)axStop('AI設定が「無制限」に変更されたため自動探索を停止しました',true);saveST();stUI()};
+$('#sap').onclick=()=>{stRead();if(ST.mode==='infinite'&&AX.on)axStop('AI設定が「無制限」に変更されたため自動探索を停止しました',true);o.remove();applyOpts();rGame();toast('設定を保存しました')};
+$('#srs').onclick=()=>{Object.assign(ST,DEF());ST.v=2;saveST();stUI();applyOpts()}}
+function setDlg(){const o=document.createElement('div');o.className='ov';const s=document.createElement('div');s.className='sh';s.style.cssText='max-height:88vh;overflow:auto';
+let fc='';try{fc=localStorage.getItem('pf')||''}catch(e){}
+s.innerHTML='<div style="font-weight:700;padding:10px 22px">設定</div><div style="padding:0 22px 4px;font-weight:700">駒の書体</div><div id="fseg" style="display:flex;flex-wrap:wrap;gap:6px;padding:0 18px 10px">'+FN.map(([n,l])=>'<button class="ab" data-f="'+n+'" style="'+(n===fc?'outline:2px solid var(--ac)':'')+'">'+l+'</button>').join('')+'</div>'+'<div class="st" style="padding:0 12px"><label><span>分岐ツリーのアニメーション</span><input type="checkbox" id="tanim"></label></div><div id="bszr" style="text-align:center;color:var(--ac);cursor:pointer;padding:6px 0 10px">盤面の大きさを初期値に戻す</div>'+`<div style="padding:8px 22px 0;font-weight:700">評価値の色分け（点の色）</div><div class="st" style="padding:0 12px"><label><span>色をつける</span><input type="checkbox" id="evon"></label><label><span>先手 やや有利／優勢／勝勢</span><span><input type="color" id="evs0"><input type="color" id="evs1"><input type="color" id="evs2"></span></label><label><span>後手 やや有利／優勢／勝勢</span><span><input type="color" id="evg0"><input type="color" id="evg1"><input type="color" id="evg2"></span></label><label><span>互角（±200以内）</span><input type="color" id="evgr"></label><div style="color:var(--sub);font-size:12px;padding:4px 10px">解析済みの手に、グラフ・指し手リスト・ツリーで点が付きます。±200以内は灰色、それを超えると、やや有利→優勢→勝勢の順に色が濃くなります。</div><div id="evr" style="color:var(--sub);padding:6px 10px;cursor:pointer">色を初期値に戻す</div></div><div style="padding:8px 22px 0;font-weight:700">手の判定（好手・悪手）</div><div class="st" style="padding:0 12px"><label><span>判定を表示</span><input type="checkbox" id="jdon"></label><label><span>疑問手（損失が次以上）</span><input type="number" id="jdq" min="0"></label><label><span>悪手（損失が次以上）</span><input type="number" id="jdb" min="0"></label><label><span>大悪手（損失が次以上）</span><input type="number" id="jdx" min="0"></label><label><span>好手（次善手との差が次以上）</span><input type="number" id="jdg" min="0"></label><div style="color:var(--sub);font-size:12px;padding:4px 10px">損失は、最善手を指した場合と比べた評価値の下がり幅です。前後の局面が解析済みの手だけ判定します。好手は、最善手で、次善手との差が大きいときに付きます（候補手数2以上が必要）。</div></div>`+'<div class="ok" id="stok">適用</div><div id="stai" style="text-align:center;color:var(--ac);cursor:pointer">AI設定を開く</div><div id="strs" style="color:var(--sub);text-align:center">色と判定を初期値に戻す</div>';
+o.append(s);o.onclick=e=>{if(e.target===o)o.remove()};document.body.append(o);fillEvc();jdFill();$('#tanim').checked=TANIM();$('#tanim').onchange=e=>{try{localStorage.setItem('tanim',e.target.checked?'1':'0')}catch(x){}};$('#bszr').onclick=()=>{if(window.bszReset)window.bszReset();toast('盤面の大きさを戻しました')};
+s.querySelectorAll('[data-f]').forEach(b=>b.onclick=()=>{setPF(b.dataset.f);s.querySelectorAll('[data-f]').forEach(x=>x.style.outline=x===b?'2px solid var(--ac)':'');render()});
+$('#evr').onclick=()=>{Object.assign(EVC,EVC_DEF());saveEVC();fillEvc()};
+$('#stok').onclick=()=>{readEvc();jdRead();o.remove();render();toast('設定を保存しました')};
+$('#stai').onclick=()=>{o.remove();aiDlg()};
+$('#strs').onclick=()=>{Object.assign(EVC,EVC_DEF());saveEVC();Object.assign(JD,JD_DEF());saveJD();fillEvc();jdFill()}}
+(function(){const sp=document.getElementById('split'),gm=document.getElementById('game'),bd=document.getElementById('bd');if(!sp)return;
+const apply=px=>{if(px==null){gm.classList.remove('us');gm.style.removeProperty('--bsz')}else{gm.classList.add('us');gm.style.setProperty('--bsz',Math.round(px)+'px')}};
+const sync=()=>{const w=bd.clientWidth;if(w){document.getElementById('bw').style.setProperty('--cs',((w-14)/9)+'px');if(typeof drawArrows==='function')drawArrows()}};
+try{const v=+localStorage.getItem('bsz');if(v>0)apply(v)}catch(e){}
+let sy=0,sw=0,av=0,tmr=0,lt=0,mv=0;
+sp.addEventListener('pointerdown',e=>{sp.classList.add('drag');try{sp.setPointerCapture(e.pointerId)}catch(x){}sy=e.clientY;mv=0;
+const had=gm.classList.contains('us'),old=gm.style.getPropertyValue('--bsz');apply(9999);av=bd.clientWidth;if(had)gm.style.setProperty('--bsz',old);else apply(null);sw=bd.clientWidth});
+sp.addEventListener('pointermove',e=>{if(!sp.classList.contains('drag'))return;const dy=e.clientY-sy;mv=Math.max(mv,Math.abs(dy));apply(Math.max(110,Math.min(av||9999,sw+dy)));if(!tmr)tmr=requestAnimationFrame(()=>{tmr=0;sync()})});
+const end=()=>{if(!sp.classList.contains('drag'))return;sp.classList.remove('drag');const now=Date.now();
+if(mv<6&&now-lt<350){apply(null);try{localStorage.removeItem('bsz')}catch(x){}lt=0}else{lt=mv<6?now:0;try{const v=parseFloat(gm.style.getPropertyValue('--bsz'));if(gm.classList.contains('us')&&v)localStorage.setItem('bsz',String(Math.round(v)))}catch(x){}}
+sync();if(typeof rGame==='function')rGame(true)};
+sp.addEventListener('pointerup',end);sp.addEventListener('pointercancel',end);
+window.bszReset=()=>{apply(null);try{localStorage.removeItem('bsz')}catch(x){}sync();rGame(true)}})();
+$('#nst').onclick=setDlg;
 let RT=null;window.addEventListener('resize',()=>{clearTimeout(RT);RT=setTimeout(()=>{if(view==='game')rGame()},150)});
 function nextB(){if(!EN.batch||!EN.batch.length){EN.batch=null;if(EN.origin){cur=EN.origin;EN.origin=null}rGame();return}const n=EN.batch.shift();if(EN.bForce)delete n.an;cur=n;EN.last=n;sel=null;analyze();rGame()}
 function bmCls(x,y){return''}
@@ -1399,19 +1446,46 @@ return'<label class="eo"><span>'+esc(x.name)+'</span>'+c+'</label>'}).join('')+'
 s.querySelector('.ok').onclick=()=>{const nv={};s.querySelectorAll('[data-i]').forEach(el=>{const x=L[+el.dataset.i],v=x.type==='check'?String(el.checked):el.value;if(v!==String(x.def))nv[x.name]=v});
 localStorage.setItem('eov:'+id,JSON.stringify(nv));o.remove();EN.ready=false;EN.busy=false;enStart()};
 o.append(s);o.onclick=e=>{if(e.target===o)o.remove()};document.body.append(o)}
+const BI_DEF=[
+{id:'halfkp',name:'やねうら王 HalfKP（水匠5内蔵）',url:'engine/yaneuraou.halfkp.js',needEval:false,std:1},
+{id:'halfkp-noeval',name:'やねうら王 HalfKP（評価関数なし・nn.bin使用）',url:'engine/yaneuraou.halfkp.noeval.js',needEval:true,std:1},
+{id:'k-p',name:'やねうら王 K-P（軽量）',url:'engine/yaneuraou.k-p.js',needEval:false,std:1},
+{id:'material',name:'やねうら王 Material（駒得のみ）',url:'engine/yaneuraou.material.js',needEval:false,std:1},
+{id:'generic',name:'yaneuraou.js（汎用）',url:'engine/yaneuraou.js',needEval:false,std:1}];
+const ebUser=()=>{try{return JSON.parse(localStorage.getItem('bie')||'[]')}catch(e){return[]}};
+const ebSaveList=L=>{try{localStorage.setItem('bie',JSON.stringify(L))}catch(e){}};
+const biAll=()=>[...BI_DEF,...ebUser()];
+const ebCur=()=>{let id='halfkp';try{id=localStorage.getItem('bisel')||id}catch(e){}const L=biAll();return L.find(e=>e.id===id)||L[0]};
+const EF={};
+async function ebLoad(u){if(EF[u])return true;const before=new Map(Object.keys(window).filter(k=>/^YaneuraOu/i.test(k)).map(k=>[k,window[k]]));
+const ok=await new Promise(res=>{const sc=document.createElement('script');sc.src=u;sc.onload=()=>res(true);sc.onerror=()=>{sc.remove();res(false)};document.head.append(sc)});if(!ok)return false;
+const ks=Object.keys(window).filter(k=>/^YaneuraOu/i.test(k)&&typeof window[k]==='function'),nk=ks.filter(k=>before.get(k)!==window[k]);
+const k=nk[0]||ks[0];if(k)EF[u]=window[k];return !!EF[u]}
+async function enStop(){const y=EN.yn;if(y){try{if(EN.busy)y.postMessage('stop')}catch(e){}try{if(y.terminate)y.terminate()}catch(e){}}
+EN.yn=null;EN.ready=false;EN.busy=false;EN.pend=false;EN.live=null;EN.node=null;EN.batch=null;EN.w=null;AN=null;if(typeof AX!=='undefined'&&AX.on)axStop(false)}
+async function ebRefresh(){const sel=$('#ebs');if(!sel)return;const L=biAll(),cur=ebCur().id;sel.innerHTML=L.map(e=>'<option value="'+e.id+'"'+(e.id===cur?' selected':'')+'>'+esc(e.name)+'</option>').join('');
+L.forEach(async e=>{const ok=await fetch(e.url,{method:'HEAD'}).then(r=>r.ok).catch(()=>false);const op=[...sel.options].find(x=>x.value===e.id);if(op&&!ok)op.textContent=e.name+'（未配置）'})}
+function ebSave(name,url,ne){const L=ebUser(),id='u'+Date.now();L.push({id,name,url,needEval:ne});ebSaveList(L);try{localStorage.setItem('bisel',id)}catch(e){}ebRefresh();toast('追加しました。「エンジン起動」で使えます')}
+function ebAdd(){dlg('内蔵エンジンの名前','',0,name=>{dlg('スクリプトのパス（例: engine/yaneuraou.k-p.js）','engine/',0,async url=>{url=url.trim();
+if(!/^[\w./-]+\.js$/.test(url)||url.includes('..')){toast('パスは engine/ 以下の .js ファイルで指定してください');return}
+const ok=await fetch(url,{method:'HEAD'}).then(r=>r.ok).catch(()=>false);if(!ok){toast('ファイルが見つかりません: '+url);return}
+sheet([['評価関数の扱い',()=>{}],['内蔵（そのまま使う）',()=>ebSave(name,url,false)],['nn.binを別途読み込む（評価関数なし版）',()=>ebSave(name,url,true)]])})})}
+function ebInit(){ebRefresh();$('#ebs').onchange=e=>{try{localStorage.setItem('bisel',e.target.value)}catch(x){}if(EN.ready||EN.yn)enStart()};$('#eba').onclick=ebAdd;
+$('#ebn').onclick=()=>{const c=ebCur();if(c.std){toast('標準のエンジンは名前を変えられません');return}dlg('エンジン名',c.name,0,t=>{const L=ebUser(),x=L.find(y=>y.id===c.id);if(x){x.name=t;ebSaveList(L);ebRefresh()}})};
+$('#ebd').onclick=()=>{const c=ebCur();if(c.std){toast('標準のエンジンは削除できません');return}sheet([['「'+c.name+'」を一覧から削除',()=>{ebSaveList(ebUser().filter(y=>y.id!==c.id));try{localStorage.setItem('bisel','halfkp')}catch(x){}ebRefresh()},'dg']])}}
 async function enStart(){const o=$('#ens'),say=t=>{o.textContent=t;stg=t};let stg='';try{EN.optsRaw=[];say('エンジン読み込み中…');
-const NAT=!!window.nativeEngine;let ld=NAT;if(!NAT)for(const u of ENGINE_URLS){ld=await new Promise(ok=>{const sc=document.createElement('script');sc.src=u;sc.onload=()=>ok(true);sc.onerror=()=>{sc.remove();ok(false)};document.head.append(sc)});if(ld){EN.url=u;break}}
-if(!ld)throw new Error('engine/ フォルダにエンジンが見つかりません');
-if(NAT){const r=await nativeEngine.start();if(!r.ok)throw new Error(r.error);EN.eid=r.id;EN.F=()=>({postMessage:t=>nativeEngine.send(t),addMessageListener:f=>nativeEngine.onLine(f)});EN.url='native';say('外部エンジン起動: '+r.path)}else{const fk=Object.keys(window).find(k=>/^YaneuraOu/i.test(k)&&typeof window[k]==='function');if(!fk)throw new Error('エンジンの読み込み関数が見つかりません');EN.F=window[fk];}
+const NAT=!!window.nativeEngine;let ld=NAT;const eb=NAT?null:ebCur();if(!NAT){await enStop();ld=await ebLoad(eb.url);if(ld){EN.url=eb.url;EN.needEval=!!eb.needEval;EN.ename=eb.name}}
+if(!ld)throw new Error('エンジンのファイルが見つかりません: '+(eb?eb.url:''));
+if(NAT){const r=await nativeEngine.start();if(!r.ok)throw new Error(r.error);EN.eid=r.id;EN.F=()=>({postMessage:t=>nativeEngine.send(t),addMessageListener:f=>nativeEngine.onLine(f)});EN.url='native';say('外部エンジン起動: '+r.path)}else{EN.F=EF[eb.url];if(!EN.F)throw new Error('エンジンの読み込み関数が見つかりません')}
 if(!NAT&&typeof SharedArrayBuffer==='undefined')throw new Error('このページでは SharedArrayBuffer が使えません。ページを2回再読み込みしてください。直らない場合は、プライベートブラウズを避け、ホーム画面追加ではなくブラウザで開いてください。');
 const yn=await EN.F();EN.yn=yn;yn.addMessageListener(onLine);const P=t=>yn.postMessage(t),W=k=>new Promise((r,j)=>{const tm=setTimeout(()=>{EN.w=null;j(new Error(k+' が返りません（エンジンが停止した可能性があります）'))},30000);EN.w=l=>{if(l.startsWith(k)){clearTimeout(tm);EN.w=null;r()}}});
-let w=W('usiok');P('usi');await w;if(NAT&&EN.eid){localStorage.setItem('eol:'+EN.eid,JSON.stringify(EN.optsRaw.map(parseOpt).filter(Boolean)));const V=JSON.parse(localStorage.getItem('eov:'+EN.eid)||'{}');for(const k in V)P('setoption name '+k+' value '+V[k])}EN.src=NAT?'外部エンジン':/noeval/.test(EN.url)?'なし':'内蔵（水匠5）';const nn=await idb('readonly','nn').catch(()=>null);
-if(nn&&(NAT||!/noeval/.test(EN.url))){}else if(nn){if(yn.FS&&yn.FS.writeFile){try{yn.FS.mkdir('/eval')}catch(e){}yn.FS.writeFile('/eval/nn.bin',new Uint8Array(nn));P('setoption name EvalDir value /eval');EN.src='nn.bin(水匠5)'}else say('このエンジンはファイルシステムを公開していないため、nn.binを渡せません。内蔵評価関数で動作します。')}
+let w=W('usiok');P('usi');await w;if(NAT&&EN.eid){localStorage.setItem('eol:'+EN.eid,JSON.stringify(EN.optsRaw.map(parseOpt).filter(Boolean)));const V=JSON.parse(localStorage.getItem('eov:'+EN.eid)||'{}');for(const k in V)P('setoption name '+k+' value '+V[k])}EN.src=NAT?'外部エンジン':EN.needEval?'なし':'内蔵';const nn=await idb('readonly','nn').catch(()=>null);
+if(nn&&(NAT||!EN.needEval)){}else if(nn){if(yn.FS&&yn.FS.writeFile){try{yn.FS.mkdir('/eval')}catch(e){}yn.FS.writeFile('/eval/nn.bin',new Uint8Array(nn));P('setoption name EvalDir value /eval');EN.src='nn.bin(水匠5)'}else say('このエンジンはファイルシステムを公開していないため、nn.binを渡せません。内蔵評価関数で動作します。')}
 say('オプション設定中…');P('setoption name USI_Hash value '+ST.hash);P('setoption name PvInterval value 0');P('setoption name Threads value '+ST.th);if(ST.mpv>1)P('setoption name MultiPV value '+ST.mpv);
-say('評価関数を読み込み中（isready）…');w=W('readyok');P('isready');await w;EN.ready=true;EN.last=null;o.textContent='起動済み（評価関数: '+EN.src+'）'+(EN.idn?'\n'+EN.idn:'');rGame()}catch(e){console.error(e);say('エラー: '+(e.message||e)+'\n[停止した段階: '+stg+']'+(EN.log.length?'\n--- エンジンの出力 ---\n'+EN.log.slice(-8).join('\n'):''))}}
+say('評価関数を読み込み中（isready）…');w=W('readyok');P('isready');await w;EN.ready=true;EN.last=null;o.textContent='起動済み: '+(EN.ename||'')+'（評価関数: '+EN.src+'）'+(EN.idn?'\n'+EN.idn:'');rGame()}catch(e){console.error(e);say('エラー: '+(e.message||e)+'\n[停止した段階: '+stg+']'+(EN.log.length?'\n--- エンジンの出力 ---\n'+EN.log.slice(-8).join('\n'):''))}}
 window.addEventListener('unhandledrejection',e=>{const o=$('#ens'),m=String(e.reason&&e.reason.message||e.reason);if(o&&/exit|terminated|abort/i.test(m))o.textContent='エンジンが停止しました: '+m+(EN.log.length?'\n--- エンジンの出力 ---\n'+EN.log.slice(-8).join('\n'):'')});
-function anInit(){$('#anc').innerHTML=''+(window.nativeEngine?'<div id="enr"><select id="ens2" style="max-width:55%;font-size:13px"></select> <button class="ab" id="ea">追加</button><button class="ab" id="er">名前変更</button><button class="ab" id="ed">削除</button><button class="ab" id="eo">エンジン設定</button></div>':'')+'<button class="ab" id="enb">エンジン起動</button><label class="ab">評価関数(nn.bin)を選ぶ<input type="file" id="enf" hidden></label><div id="ens" style="margin:6px 0;color:var(--sub)"></div><div><label><input type="checkbox" id="ena" checked>自動解析</label> <label><input type="checkbox" id="enq" checked>解析の提案を棋譜に加える</label><br><button class="ab" id="enX">自動探索モード</button><button class="ab" id="enS">停止</button><button class="ab" id="en1">この局面を再解析</button><button class="ab" id="enF">この局面から解析</button><button class="ab" id="enB">まとめて解析…</button></div>';
-$('#enb').onclick=enStart;if(window.nativeEngine)engInit();$('#ena').onchange=e=>{EN.auto=e.target.checked};$('#enX').onclick=axStart;$('#en1').onclick=()=>{if(!EN.ready)return toast('エンジンを起動してください');axStop(false);delete cur.an;AN=null;EN.off=false;EN.last=cur;analyze();rGame()};$('#enB').onclick=batchMenu;$('#enF').onclick=()=>batchFrom(true);$('#enq').onchange=e=>{EN.sug=e.target.checked};$('#enS').onclick=()=>{if(!EN.ready)return;if(AX.on){axStop('自動探索を停止しました');return}if(EN.batch){batchStop();return}if(EN.busy){EN.off=true;EN.yn.postMessage('stop')}else{EN.off=false;EN.last=null;autoTrig()}rAnr()};
+function anInit(){$('#anc').innerHTML=''+(window.nativeEngine?'<div id="enr"><select id="ens2" style="max-width:55%;font-size:13px"></select> <button class="ab" id="ea">追加</button><button class="ab" id="er">名前変更</button><button class="ab" id="ed">削除</button><button class="ab" id="eo">エンジン設定</button></div>':'')+(window.nativeEngine?'':'<div id="ebr"><select id="ebs" style="max-width:62%;font-size:13px"></select> <button class="ab" id="eba">追加</button><button class="ab" id="ebn">名前変更</button><button class="ab" id="ebd">削除</button></div>')+'<button class="ab" id="aib">AI設定</button><button class="ab" id="enb">エンジン起動</button><label class="ab">評価関数(nn.bin)を選ぶ<input type="file" id="enf" hidden></label><div id="ens" style="margin:6px 0;color:var(--sub)"></div><div><label><input type="checkbox" id="ena" checked>自動解析</label> <label><input type="checkbox" id="enq" checked>解析の提案を棋譜に加える</label><br><button class="ab" id="enX">自動探索モード</button><button class="ab" id="enS">停止</button><button class="ab" id="en1">この局面を再解析</button><button class="ab" id="enF">この局面から解析</button><button class="ab" id="enB">まとめて解析…</button></div>';
+$('#enb').onclick=enStart;$('#aib').onclick=aiDlg;if(window.nativeEngine)engInit();else ebInit();$('#ena').onchange=e=>{EN.auto=e.target.checked};$('#enX').onclick=axStart;$('#en1').onclick=()=>{if(!EN.ready)return toast('エンジンを起動してください');axStop(false);delete cur.an;AN=null;EN.off=false;EN.last=cur;analyze();rGame()};$('#enB').onclick=batchMenu;$('#enF').onclick=()=>batchFrom(true);$('#enq').onchange=e=>{EN.sug=e.target.checked};$('#enS').onclick=()=>{if(!EN.ready)return;if(AX.on){axStop('自動探索を停止しました');return}if(EN.batch){batchStop();return}if(EN.busy){EN.off=true;EN.yn.postMessage('stop')}else{EN.off=false;EN.last=null;autoTrig()}rAnr()};
 $('#enf').onchange=async e=>{const f=e.target.files[0];if(!f)return;$('#ens').textContent='保存中…';try{await idb('readwrite','nn',await f.arrayBuffer());$('#ens').textContent=f.name+'（'+(f.size/1048576).toFixed(1)+'MB）を保存しました。エンジンを（再）起動してください。'}catch(x){$('#ens').textContent='保存失敗: '+x.message}};rAnr()}
 anInit();
 window.onLogin=(u,sh)=>{cdb=sh;cuid=u.uid;window.fbUser=u.displayName||u.email||'';sync()};
