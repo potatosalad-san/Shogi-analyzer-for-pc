@@ -948,34 +948,55 @@ main{flex:1;min-height:0;display:flex;flex-direction:column;position:relative}
 @keyframes treeIn{from{clip-path:inset(0 0 100% 0);opacity:.4}to{clip-path:inset(0 0 0 0);opacity:1}}
 #tree.tin{animation:treeIn .55s cubic-bezier(.2,.8,.2,1)}
 
-/* Analysis Control Cards & Start/Stop Buttons */
+/* Slim Analysis Control Cards & Start/Stop Buttons */
 .an-box{
   border:1px solid var(--lg-border);
-  border-radius:16px;
-  padding:10px 12px;
-  margin:8px 0;
+  border-radius:14px;
+  padding:6px 10px;
+  margin:4px 0;
   background:var(--lg-surface-thin);
   box-shadow:var(--lg-shadow-sm);
 }
-.an-box-t{
-  font-size:11px;
-  font-weight:700;
-  color:var(--sub);
-  margin-bottom:6px;
-  letter-spacing:.04em;
+.an-row{
+  display:flex;
+  flex-wrap:wrap;
+  align-items:center;
+  gap:4px;
+}
+.ab.sm{
+  padding:4px 9px;
+  font-size:11.5px;
+  margin:0;
 }
 .ab.btn-start{
   background:linear-gradient(145deg,#2196f3,#1565c0)!important;
   color:#fff!important;
   border-color:rgba(255,255,255,0.45)!important;
-  box-shadow:inset 0 1px 0.5px rgba(255,255,255,0.5),0 6px 14px -3px rgba(21,101,192,0.42)!important;
+  box-shadow:inset 0 1px 0.5px rgba(255,255,255,0.5),0 4px 10px -2px rgba(21,101,192,0.42)!important;
 }
 .ab.btn-stop{
   background:linear-gradient(145deg,#ef5350,#c62828)!important;
   color:#fff!important;
   border-color:rgba(255,255,255,0.45)!important;
-  box-shadow:inset 0 1px 0.5px rgba(255,255,255,0.5),0 6px 14px -3px rgba(198,40,40,0.42)!important;
+  box-shadow:inset 0 1px 0.5px rgba(255,255,255,0.5),0 4px 10px -2px rgba(198,40,40,0.42)!important;
 }
+.an-fold summary{
+  font-size:12px;
+  font-weight:700;
+  color:var(--sub);
+  cursor:pointer;
+  list-style:none;
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  user-select:none;
+}
+.an-fold summary::-webkit-details-marker{display:none}
+.an-fold[open] summary{margin-bottom:6px;padding-bottom:4px;border-bottom:1px solid var(--ln)}
+.an-sub{font-size:11px;color:var(--sub);display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:4px}
+#ens{margin:4px 0 0!important;font-size:11px!important;line-height:1.35;max-height:54px;overflow:auto}
+#an{padding:6px 8px!important;overflow:auto!important}
+#anr{min-height:160px}
 </style><script>
 if(!self.crossOriginIsolated&&'serviceWorker' in navigator&&location.protocol==='https:'){const n=+sessionStorage.getItem('coi')||0,rl=()=>{if(n<3){sessionStorage.setItem('coi',n+1);location.reload()}};
 navigator.serviceWorker.addEventListener('controllerchange',rl);
@@ -984,12 +1005,12 @@ navigator.serviceWorker.register('coi-sw.js').then(r=>{r.update();if(r.active&&!
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Yuji+Boku&family=Yuji+Mai&family=Yuji+Syuku&family=Zen+Antique&text=%E6%AD%A9%E5%85%B5%E9%A6%99%E8%BB%8A%E6%A1%82%E9%A6%AC%E9%8A%80%E5%B0%86%E9%87%91%E7%8E%8B%E7%8E%89%E9%A3%9B%E8%A7%92%E9%BE%8D%E6%88%90%E3%81%A8%E5%85%A8%E5%9C%AD%E6%9D%8F&display=swap">
 </head><body>
 <div id="lg-glow"></div>
-<header><button class="ib" id="bk" style="display:none">←</button><h1 id="ttl">棋譜ラボ</h1><button class="ib" id="cs">☁</button><button class="ib" id="mn">⋮</button></header>
+<header><button class="ib" id="bk" style="display:none">←</button><h1 id="ttl">棋譜ラボ</h1><button class="ib" id="undo" title="変更を戻す" style="display:none">↶</button><button class="ib" id="redo" title="変更を進める" style="display:none">↷</button><button class="ib" id="cs">☁</button><button class="ib" id="mn">⋮</button></header>
 <main>
 <section class="v on" id="home"><div class="hbar"><div class="pills"><button class="pill on">棋譜</button><button class="pill" id="ntr">練習</button><button class="pill" id="nst">設定</button></div><button class="fab" id="fab">＋ 新規</button></div><div id="list"></div></section>
 <section class="v" id="game"><div id="bw"><div class="hand" id="h0"></div><div id="bd"></div><div class="hand" id="h1"></div></div>
 <div id="split" title="ドラッグで盤面の大きさを変更（ダブルタップで元に戻す）"><span></span></div><div id="mid"><div id="ml"></div><div id="rt"><div id="trb" style="display:none"></div><div class="tabs"><div class="a" id="t1">コメント</div></div><textarea id="cm" placeholder="コメントを入力"></textarea><div id="an" style="display:none"><div id="ang"></div><div id="anr"></div><div id="anc"></div></div></div></div>
-<div id="ctl"><button id="b0">«</button><button id="b1">‹</button><button id="b2">›</button><button id="b3">»</button><button id="undo" title="変更を戻す" style="font-size:19px">↶</button><button id="redo" title="変更を進める" style="font-size:19px">↷</button><button id="fl" style="font-size:14px;font-weight:700">反転</button><button id="ba" style="font-size:14px;font-weight:700">解析</button><button id="tb" style="font-size:14px;font-weight:700">分岐</button></div></section>
+<div id="ctl"><button id="b0">«</button><button id="b1">‹</button><button id="b2">›</button><button id="b3">»</button><button id="fl" style="font-size:14px;font-weight:700">反転</button><button id="ba" style="font-size:14px;font-weight:700">解析</button><button id="tb" style="font-size:14px;font-weight:700">分岐</button></div></section>
 <section class="v" id="tree"><div id="tbar"><select id="tfm"><option value="all">すべての手</option><option value="main">本譜のみ</option><option value="sente">先手が優勢（+200超）</option><option value="gote">後手が優勢（-200未満）</option><option value="even">互角（±200以内）</option><option value="win">勝勢（±1200超）</option><option value="good">好手</option><option value="q">疑問手以上</option><option value="bad">悪手以上</option><option value="unan">未解析の手</option><option value="sg">解析の提案（緑）</option><option value="ax">自動探索の記録（黄緑）</option><option value="nw">初見の変化（実戦から追加）</option><option value="cm">コメントあり</option></select><button class="ab" id="tfx">分岐を全部開く</button><button class="ab" id="tfc">分岐を全部閉じる</button><button class="ab" id="tfh">現在の手へ</button><span id="tfn"></span></div><div id="tr"></div><div class="zb"><button id="zi">＋</button><button id="zo">−</button></div></section>
 </main><div id="toast"></div>
 <script>
@@ -1197,7 +1218,7 @@ sh.querySelectorAll('[data-k]').forEach(d=>d.onclick=()=>{ov.remove();openGame(o
 $('#rvA').onclick=()=>{ov.remove();if(!EN.ready){toast('解析タブでエンジンを起動してください');return}openGame(o);batchRun([o.root,...ml],false)};
 $('#rvM').onclick=()=>{ov.remove();mergePick(o)}}
 const H={u:[],r:[],g:null};
-function histBtn(){const u=$('#undo'),r=$('#redo');if(!u)return;const on=!(typeof TR!=='undefined'&&TR&&TR.on);u.style.display=r.style.display=on?'':'none';u.style.opacity=H.u.length?1:.35;r.style.opacity=H.r.length?1:.35}
+function histBtn(){const u=$('#undo'),r=$('#redo');if(!u)return;const on=view!=='home'&&!(typeof TR!=='undefined'&&TR&&TR.on);u.style.display=r.style.display=on?'':'none';u.style.opacity=H.u.length?1:.35;r.style.opacity=H.r.length?1:.35}
 function hpush(op){H.u.push(op);if(H.u.length>100)H.u.shift();H.r.length=0;histBtn()}
 function hApply(op,undo){const rm=()=>{op.p.ch=op.p.ch.filter(c=>c!==op.n);for(let q=cur;q;q=q.par)if(q===op.n){cur=op.p;break}},ins=()=>{if(!op.p.ch.includes(op.n))op.p.ch.splice(Math.min(op.i,op.p.ch.length),0,op.n)};
 if(op.t==='add'){if(undo)rm();else{ins();cur=op.n}}else if(op.t==='del'){if(undo){ins();cur=op.n}else rm()}else if(op.t==='sga'){op.l.forEach(n=>{if(undo)n.sg=true;else delete n.sg})}}
@@ -1534,15 +1555,14 @@ say('オプション設定中…');P('setoption name USI_Hash value '+ST.hash);P
 say('評価関数を読み込み中（isready）…');w=W('readyok');P('isready');await w;EN.ready=true;EN.last=null;o.textContent='起動済み: '+(EN.ename||'')+'（評価関数: '+EN.src+'）'+(EN.idn?'\n'+EN.idn:'');rGame()}catch(e){console.error(e);say('エラー: '+(e.message||e)+'\n[停止した段階: '+stg+']'+(EN.log.length?'\n--- エンジンの出力 ---\n'+EN.log.slice(-8).join('\n'):''))}}
 window.addEventListener('unhandledrejection',e=>{const o=$('#ens'),m=String(e.reason&&e.reason.message||e.reason);if(o&&/exit|terminated|abort/i.test(m))o.textContent='エンジンが停止しました: '+m+(EN.log.length?'\n--- エンジンの出力 ---\n'+EN.log.slice(-8).join('\n'):'')});
 function anInit(){$('#anc').innerHTML=''
-+'<div class="an-box"><div class="an-box-t">エンジン・評価関数の選択</div>'
-+(window.nativeEngine?'<div id="enr" style="margin-bottom:6px"><select id="ens2" style="max-width:55%;font-size:13px"></select> <button class="ab" id="ea">追加</button><button class="ab" id="er">名前変更</button><button class="ab" id="ed">削除</button><button class="ab" id="eo">エンジン設定</button></div>':'')
-+'<div id="evw" style="margin-bottom:6px"><select id="evs" style="max-width:62%;font-size:13px"></select> <button class="ab" id="evre">更新</button><div id="evi" style="font-size:12px;color:var(--sub)"></div></div>'
-+'<div><button class="ab" id="aib">AI設定</button><label class="ab">評価関数(nn.bin)を選ぶ<input type="file" id="enf" hidden></label></div></div>'
-+'<div class="an-box"><div class="an-box-t">起動・ステータス</div>'
-+'<div><button class="ab btn-start" id="enb">▶ エンジン起動</button><button class="ab btn-stop" id="enS">■ 停止</button></div>'
-+'<div id="ens" style="margin:6px 0 0;color:var(--sub)"></div></div>'
-+'<div class="an-box"><div class="an-box-t">解析操作</div>'
-+'<div><label><input type="checkbox" id="ena" checked>自動解析</label> <label><input type="checkbox" id="enq" checked>解析の提案を棋譜に加える</label><br><button class="ab" id="enX">自動探索モード</button><button class="ab" id="en1">この局面を再解析</button><button class="ab" id="enF">この局面から解析</button><button class="ab" id="enB">まとめて解析…</button></div></div>';
++'<div class="an-box">'
++'<div class="an-row"><button class="ab sm btn-start" id="enb">▶ 起動</button><button class="ab sm btn-stop" id="enS">■ 停止</button><button class="ab sm" id="en1">再解析</button><button class="ab sm" id="enF">ここから</button><button class="ab sm" id="enB">まとめて…</button><button class="ab sm" id="enX">自動探索</button></div>'
++'<div class="an-sub"><label><input type="checkbox" id="ena" checked>自動解析</label><label><input type="checkbox" id="enq" checked>提案を追加</label></div>'
++'<div id="ens" style="color:var(--sub)"></div></div>'
++'<details class="an-box an-fold"><summary><span>⚙ エンジン・評価関数の選択 / AI設定</span><span>▾</span></summary>'
++(window.nativeEngine?'<div id="enr" class="an-row" style="margin-bottom:5px"><select id="ens2" style="max-width:48%;font-size:12px"></select><button class="ab sm" id="ea">追加</button><button class="ab sm" id="er">名前</button><button class="ab sm" id="ed">削除</button><button class="ab sm" id="eo">設定</button></div>':'')
++'<div id="evw" class="an-row" style="margin-bottom:5px"><select id="evs" style="max-width:65%;font-size:12px"></select><button class="ab sm" id="evre">更新</button><button class="ab sm" id="aib">AI設定</button><label class="ab sm">nn.bin選択<input type="file" id="enf" hidden></label><div id="evi" style="width:100%;font-size:11px;color:var(--sub)"></div></div>'
++'</details>';
 $('#enb').onclick=enStart;$('#aib').onclick=aiDlg;if(window.nativeEngine)engInit();evInit();$('#ena').onchange=e=>{EN.auto=e.target.checked};$('#enX').onclick=axStart;$('#en1').onclick=()=>{if(!EN.ready)return toast('エンジンを起動してください');axStop(false);delete cur.an;AN=null;EN.off=false;EN.last=cur;analyze();rGame()};$('#enB').onclick=batchMenu;$('#enF').onclick=()=>batchFrom(true);$('#enq').onchange=e=>{EN.sug=e.target.checked};$('#enS').onclick=()=>{if(!EN.ready)return;if(AX.on){axStop('自動探索を停止しました');return}if(EN.batch){batchStop();return}if(EN.busy){EN.off=true;EN.yn.postMessage('stop')}else{EN.off=false;EN.last=null;autoTrig()}rAnr()};
 $('#enf').onchange=async e=>{const f=e.target.files[0];if(!f)return;$('#ens').textContent='保存中…';try{await idb('readwrite','nn',await f.arrayBuffer());$('#ens').textContent=f.name+'（'+(f.size/1048576).toFixed(1)+'MB）を保存しました。エンジンを（再）起動してください。'}catch(x){$('#ens').textContent='保存失敗: '+x.message}};rAnr()}
 anInit();
