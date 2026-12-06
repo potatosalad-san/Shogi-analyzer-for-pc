@@ -40,6 +40,11 @@ ipcMain.handle('eng:start',async e=>{if(!ok(e))return{ok:false,error:'権限が�
   p.on('exit',code=>{send('info string engine exited '+code);if(proc===p)proc=null});
   p.on('error',err=>send('info string spawn error '+err.message));
   return{ok:true,path:x.path,id:x.id,name:x.name}});
+ipcMain.handle('eng:evalput',(e,id,files)=>{if(!ok(e)||typeof id!=='string'||!files||!files.nn)return null;
+  const safe=id.replace(/[^\w\u3040-\u30ff\u4e00-\u9fff-]/g,'_').slice(0,80)||'set',dir=path.join(app.getPath('userData'),'evals',safe);
+  fs.mkdirSync(dir,{recursive:true});fs.writeFileSync(path.join(dir,'nn.bin'),Buffer.from(files.nn));
+  if(files.progress)fs.writeFileSync(path.join(dir,'progress.bin'),Buffer.from(files.progress));else{try{fs.unlinkSync(path.join(dir,'progress.bin'))}catch(x){}}
+  return dir});
 ipcMain.on('eng:send',(e,t)=>{if(ok(e)&&proc&&typeof t==='string')proc.stdin.write(t+'\n')});
 const b64u=b=>b.toString('base64').replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
 // Googleログイン（シークレット不要）: 既定のブラウザでGoogle認証し、localhost経由でIDトークンだけを受け取る。
