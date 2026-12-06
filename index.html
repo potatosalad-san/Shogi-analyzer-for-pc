@@ -938,7 +938,7 @@ main{flex:1;min-height:0;display:flex;flex-direction:column;position:relative}
 }
 
 @font-face{font-family:'Shoryu';src:url('fonts/shoryu.woff2') format('woff2'),url('fonts/shoryu.ttf') format('truetype'),url('fonts/shoryu.otf') format('opentype');font-display:swap}
-#warnc{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);z-index:30;max-width:86vw;width:max-content;padding:18px 22px;background:var(--card,#fff);color:var(--fg,#111);border:3px solid #e53935;border-radius:14px;box-shadow:0 12px 40px rgba(0,0,0,.35);font-size:16px;font-weight:700;line-height:1.6;text-align:center;display:none;cursor:pointer}
+#warnc{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);z-index:40;max-width:90vw;padding:11px 18px;background:#1e2430;color:#fff;border:1px solid rgba(255,255,255,0.14);border-left:4px solid #ef5350;border-radius:12px;box-shadow:0 10px 28px rgba(0,0,0,.32);font-size:13px;font-weight:600;line-height:1.5;text-align:left;display:none;cursor:pointer}
 #ctl button{min-width:0;padding:0 1px}
 @media(max-width:420px){#ctl button{font-size:16px}#ctl #fl,#ctl #ba,#ctl #tb{font-size:12px!important}}
 @keyframes tnIn{from{opacity:0;transform:translateY(-16px) scale(.94)}to{opacity:1;transform:none}}
@@ -948,6 +948,16 @@ main{flex:1;min-height:0;display:flex;flex-direction:column;position:relative}
 @keyframes treeIn{from{clip-path:inset(0 0 100% 0);opacity:.4}to{clip-path:inset(0 0 0 0);opacity:1}}
 #tree.tin{animation:treeIn .55s cubic-bezier(.2,.8,.2,1)}
 
+.hide,#list.hide,#trpane.hide,#stpane.hide,#fabwrap.hide{display:none!important}
+/* Opaque Readable Toast */
+#toast{
+  background:#1e2430!important;
+  color:#fff!important;
+  border:1px solid rgba(255,255,255,0.14)!important;
+  box-shadow:0 8px 24px rgba(0,0,0,0.28)!important;
+  backdrop-filter:none!important;
+  -webkit-backdrop-filter:none!important;
+}
 /* Slim Analysis Control Cards & Start/Stop Buttons */
 .an-box{
   border:1px solid var(--lg-border);
@@ -997,6 +1007,135 @@ main{flex:1;min-height:0;display:flex;flex-direction:column;position:relative}
 #ens{margin:4px 0 0!important;font-size:11px!important;line-height:1.35;max-height:54px;overflow:auto}
 #an{padding:6px 8px!important;overflow:auto!important}
 #anr{min-height:160px}
+/* Inline Settings & Practice Panes */
+#stpane,#trpane{
+  flex:1;
+  overflow:auto;
+  width:100%;
+  max-width:760px;
+  margin:0 auto;
+  padding:6px 12px 36px;
+}
+.st-card{
+  border:1px solid var(--lg-border);
+  border-radius:18px;
+  padding:14px 16px;
+  margin-bottom:12px;
+  background:var(--lg-surface);
+  box-shadow:var(--lg-shadow-sm);
+}
+.st-card-t{
+  font-size:14px;
+  font-weight:700;
+  margin-bottom:10px;
+}
+.st-acts{
+  display:flex;
+  flex-wrap:wrap;
+  gap:10px;
+  align-items:center;
+  margin-top:12px;
+}
+.st-acts .ok{
+  margin:0;
+  padding:10px 24px;
+  border-radius:999px;
+  background:linear-gradient(145deg,#2196f3,#1565c0);
+  color:#fff;
+  font-weight:700;
+  cursor:pointer;
+}
+.tr-item{
+  display:flex;
+  flex-wrap:wrap;
+  align-items:center;
+  justify-content:space-between;
+  gap:8px;
+  padding:12px 14px;
+  margin-bottom:10px;
+  border-radius:16px;
+  border:1px solid var(--lg-border);
+  background:var(--lg-surface);
+  box-shadow:var(--lg-shadow-sm);
+}
+.tr-btns{display:flex;gap:6px;flex-shrink:0}
+/* Bottom-Right Speed Dial FAB (Google Docs style) */
+#fabbg{
+  position:fixed;
+  inset:0;
+  background:rgba(15,23,42,0.18);
+  backdrop-filter:blur(2px);
+  -webkit-backdrop-filter:blur(2px);
+  z-index:24;
+  opacity:0;
+  pointer-events:none;
+  transition:opacity .2s ease;
+}
+#fabbg.open{opacity:1;pointer-events:auto}
+#fabwrap{
+  position:fixed;
+  right:20px;
+  bottom:22px;
+  z-index:25;
+  display:flex;
+  flex-direction:column;
+  align-items:flex-end;
+  gap:10px;
+}
+#fabmenu{
+  display:flex;
+  flex-direction:column;
+  align-items:flex-end;
+  gap:8px;
+  pointer-events:none;
+}
+#fabwrap.open #fabmenu{pointer-events:auto}
+.fabi{
+  display:flex;
+  align-items:center;
+  gap:8px;
+  padding:10px 16px;
+  border-radius:999px;
+  border:1px solid rgba(255,255,255,0.6);
+  background:#e3f2fd;
+  color:#0d47a1;
+  font-size:13.5px;
+  font-weight:700;
+  box-shadow:0 6px 18px rgba(15,23,42,0.18);
+  cursor:pointer;
+  opacity:0;
+  transform:translateY(14px) scale(0.88);
+  transition:opacity .18s ease, transform .22s cubic-bezier(.22,1.28,.36,1);
+}
+#fabwrap.open .fabi{opacity:1;transform:translateY(0) scale(1)}
+#fabwrap.open .fabi:nth-child(4){transition-delay:.02s}
+#fabwrap.open .fabi:nth-child(3){transition-delay:.05s}
+#fabwrap.open .fabi:nth-child(2){transition-delay:.08s}
+#fabwrap.open .fabi:nth-child(1){transition-delay:.11s}
+#fab{
+  width:56px!important;
+  height:56px!important;
+  padding:0!important;
+  border-radius:18px!important;
+  border:1px solid rgba(255,255,255,0.5)!important;
+  background:linear-gradient(145deg,#2196f3,#1565c0)!important;
+  color:#fff!important;
+  font-size:28px!important;
+  font-weight:400!important;
+  line-height:1!important;
+  display:flex!important;
+  align-items:center!important;
+  justify-content:center!important;
+  box-shadow:0 8px 22px rgba(21,101,192,0.4)!important;
+  cursor:pointer;
+  transition:transform .22s cubic-bezier(.22,1.28,.36,1), background .2s ease, border-radius .2s ease;
+}
+#fabwrap.open #fab{
+  border-radius:50%!important;
+  background:#374151!important;
+  transform:rotate(45deg);
+  box-shadow:0 6px 18px rgba(0,0,0,0.3)!important;
+}
 </style><script>
 if(!self.crossOriginIsolated&&'serviceWorker' in navigator&&location.protocol==='https:'){const n=+sessionStorage.getItem('coi')||0,rl=()=>{if(n<3){sessionStorage.setItem('coi',n+1);location.reload()}};
 navigator.serviceWorker.addEventListener('controllerchange',rl);
@@ -1007,7 +1146,7 @@ navigator.serviceWorker.register('coi-sw.js').then(r=>{r.update();if(r.active&&!
 <div id="lg-glow"></div>
 <header><button class="ib" id="bk" style="display:none">←</button><h1 id="ttl">棋譜ラボ</h1><button class="ib" id="undo" title="変更を戻す" style="display:none">↶</button><button class="ib" id="redo" title="変更を進める" style="display:none">↷</button><button class="ib" id="cs">☁</button><button class="ib" id="mn">⋮</button></header>
 <main>
-<section class="v on" id="home"><div class="hbar"><div class="pills"><button class="pill on">棋譜</button><button class="pill" id="ntr">練習</button><button class="pill" id="nst">設定</button></div><button class="fab" id="fab">＋ 新規</button></div><div id="list"></div></section>
+<section class="v on" id="home"><div class="hbar"><div class="pills"><button class="pill on" id="nki">棋譜</button><button class="pill" id="ntr">練習</button><button class="pill" id="nst">設定</button></div></div><div id="list"></div><div id="trpane" class="hide"></div><div id="stpane" class="hide"></div><div id="fabbg"></div><div id="fabwrap"><div id="fabmenu"><button class="fabi" id="fa4"><span>⚔</span>実戦の棋譜を追加</button><button class="fabi" id="fa3"><span>📁</span>ファイルから取り込み</button><button class="fabi" id="fa2"><span>📋</span>テキストから取り込み</button><button class="fabi" id="fa1"><span>＋</span>新規作成</button></div><button id="fab" aria-label="新規追加">＋</button></div></section>
 <section class="v" id="game"><div id="bw"><div class="hand" id="h0"></div><div id="bd"></div><div class="hand" id="h1"></div></div>
 <div id="split" title="ドラッグで盤面の大きさを変更（ダブルタップで元に戻す）"><span></span></div><div id="mid"><div id="ml"></div><div id="rt"><div id="trb" style="display:none"></div><div class="tabs"><div class="a" id="t1">コメント</div></div><textarea id="cm" placeholder="コメントを入力"></textarea><div id="an" style="display:none"><div id="ang"></div><div id="anr"></div><div id="anc"></div></div></div></div>
 <div id="ctl"><button id="b0">«</button><button id="b1">‹</button><button id="b2">›</button><button id="b3">»</button><button id="fl" style="font-size:14px;font-weight:700">反転</button><button id="ba" style="font-size:14px;font-weight:700">解析</button><button id="tb" style="font-size:14px;font-weight:700">分岐</button></div></section>
@@ -1113,12 +1252,18 @@ function importFile(){const i=document.createElement('input');i.type='file';i.ac
 function gMenu(home){if(!g){sheet([['設定（書体・色・判定）',setDlg],['AI設定',aiDlg]]);return}sheet([['設定（書体・色・判定）',setDlg],['AI設定',aiDlg],['この棋譜で手順練習',()=>trSide(g)],['実戦の振り返り（ミス一覧）',()=>reviewDlg()],['研究棋譜に取り込む（初見の変化）',()=>mergePick(g)],['自分の手番を設定',()=>askMe()],['名前を変更',()=>dlg('名前を変更',g.title,0,t=>{g.title=t;save();if(!home)$('#ttl').textContent=t;render()})],
 ['書き出し・コピー',exportMenu],
 ['削除',()=>{const d=g;G=G.filter(x=>x!==g);g=null;persist();tomb(d);show('home')},'dg']])}
-$('#fab').onclick=()=>sheet([['新規作成',()=>dlg('新規棋譜','',0,t=>{const o=mkGame(t);openGame(o);save()})],['KIF／JSONテキストを取り込む',()=>dlg('取り込み','',1,(t,k)=>{try{importText(k||'',t)}catch(e){toast('取り込めません: '+e.message)}})],['ファイルから取り込む（.kif／.json）',importFile],['実戦の棋譜を追加（手番を選んで振り返り）',practiceAdd]]);
+function fabClose(){$('#fabwrap')?.classList.remove('open');$('#fabbg')?.classList.remove('open')}
+$('#fab').onclick=()=>{const w=$('#fabwrap'),b=$('#fabbg');const on=!w.classList.contains('open');w.classList.toggle('open',on);b.classList.toggle('open',on)};
+$('#fabbg').onclick=fabClose;
+$('#fa1').onclick=()=>{fabClose();dlg('新規棋譜','',0,t=>{const o=mkGame(t);openGame(o);save()})};
+$('#fa2').onclick=()=>{fabClose();dlg('取り込み','',1,(t,k)=>{try{importText(k||'',t)}catch(e){toast('取り込めません: '+e.message)}})};
+$('#fa3').onclick=()=>{fabClose();importFile()};
+$('#fa4').onclick=()=>{fabClose();practiceAdd()};
 $('#mn').onclick=()=>gMenu(false);$('#bk').onclick=()=>{axStop(false);if(view==='tree')show('game');else{if(TR){TR=null;flip=false}g=null;show('home')}};
 document.querySelectorAll('[data-t]').forEach(e=>e.onclick=()=>toast('準備中です'));
 function path(){const a=[];for(let n=cur;n.par;n=n.par)a.unshift(n);for(let n=cur.ch[0];n;n=n.ch[0])a.push(n);return a}
-const PN={歩:'歩兵',香:'香車',桂:'桂馬',銀:'銀將',金:'金將',飛:'飛車',角:'角行',と:'と',杏:'成香',圭:'成桂',全:'成銀',馬:'龍馬',龍:'龍王'};
-function pcEl(p,s,rot){const e=document.createElement('span');e.className='pc'+(rot?' w':'');const n=p==='玉'?(s?'玉將':'王將'):PN[p];e.innerHTML=n.length>1?'<i>'+n[0]+'</i><i>'+n[1]+'</i>':'<i class="one">'+n+'</i>';return e}
+const PN={歩:'歩兵',香:'香車',桂:'桂馬',銀:'銀将',金:'金将',飛:'飛車',角:'角行',と:'と',杏:'成香',圭:'成桂',全:'成銀',馬:'龍馬',龍:'龍王'};
+function pcEl(p,s,rot){const e=document.createElement('span');e.className='pc'+(rot?' w':'');const n=p==='玉'?(s?'玉将':'王将'):PN[p];e.innerHTML=n.length>1?'<i>'+n[0]+'</i><i>'+n[1]+'</i>':'<i class="one">'+n+'</i>';return e}
 function rHand(s){const e=$('#h'+(s===(flip?1:0)?1:0)),h=vst().h[s];e.innerHTML='';
 HO.split('').forEach(p=>{if(h[p]>0){const b=document.createElement('button');b.dataset.p=p;b.className='hp'+(sel&&sel.drop===p&&vst().side===s?' s':'');
 b.append(pcEl(p,s,(s===1)!==flip));
@@ -1380,8 +1525,7 @@ const UL={歩:'P',香:'L',桂:'N',銀:'S',金:'G',角:'B',飛:'R'};
 function toUsi(m){const r=y=>String.fromCharCode(96+y);return m.drop?UL[m.drop]+'*'+m.tx+r(m.ty):''+m.fx+r(m.fy)+m.tx+r(m.ty)+(m.pro?'+':'')}
 function pathTo(n){const a=[];for(;n.par;n=n.par)a.unshift(n);return a}
 const hasNext=n=>n.ch.some(c=>!c.sg);
-function trPick(){if(!G.length){toast('棋譜がありません。先に棋譜を作成してください');return}
-sheet([['棋譜を選んでください（1/2）',()=>{}],...[...G].sort((a,b)=>b.t-a.t).map(o=>[o.title,()=>trSide(o)])])}
+function trPick(){if(view!=='home')show('home');setHomeTab('practice')}
 function trSide(o){if(!o.root.ch.length){toast('この棋譜には指し手がありません');return}
 sheet([['「'+o.title+'」 どちらで指しますか？（2/2）',()=>{}],['先手で練習',()=>trStart(o,0)],['後手で練習',()=>trStart(o,1)]])}
 function trStart(game,side){openGame(game);TR={on:true,side,ok:0,miss:0,mm:0,hint:false,wait:false,done:false};tab=1;flip=side===1;sel=null;rGame();if(side===1&&hasNext(cur))trReply()}
@@ -1403,15 +1547,81 @@ o.append(s);o.onclick=e=>{if(e.target===o)o.remove()};document.body.append(o);st
 $('#sm').onchange=()=>{ST.mode=$('#sm').value;if(ST.mode==='infinite'&&AX.on)axStop('AI設定が「無制限」に変更されたため自動探索を停止しました',true);saveST();stUI()};
 $('#sap').onclick=()=>{stRead();if(ST.mode==='infinite'&&AX.on)axStop('AI設定が「無制限」に変更されたため自動探索を停止しました',true);o.remove();applyOpts();rGame();toast('設定を保存しました')};
 $('#srs').onclick=()=>{Object.assign(ST,DEF());ST.v=2;saveST();stUI();applyOpts()}}
-function setDlg(){const o=document.createElement('div');o.className='ov';const s=document.createElement('div');s.className='sh';s.style.cssText='max-height:88vh;overflow:auto';
-let fc='';try{fc=localStorage.getItem('pf')||''}catch(e){}
-s.innerHTML='<div style="font-weight:700;padding:10px 22px">設定</div><div style="padding:0 22px 4px;font-weight:700">駒の書体</div><div id="fseg" style="display:flex;flex-wrap:wrap;gap:6px;padding:0 18px 10px">'+FN.map(([n,l])=>'<button class="ab" data-f="'+n+'" style="'+(n===fc?'outline:2px solid var(--ac)':'')+'">'+l+'</button>').join('')+'</div>'+'<div class="st" style="padding:0 12px"><label><span>分岐ツリーのアニメーション</span><input type="checkbox" id="tanim"></label></div><div id="bszr" style="text-align:center;color:var(--ac);cursor:pointer;padding:6px 0 10px">盤面の大きさを初期値に戻す</div>'+`<div style="padding:8px 22px 0;font-weight:700">評価値の色分け（点の色）</div><div class="st" style="padding:0 12px"><label><span>色をつける</span><input type="checkbox" id="evon"></label><label><span>先手 やや有利／優勢／勝勢</span><span><input type="color" id="evs0"><input type="color" id="evs1"><input type="color" id="evs2"></span></label><label><span>後手 やや有利／優勢／勝勢</span><span><input type="color" id="evg0"><input type="color" id="evg1"><input type="color" id="evg2"></span></label><label><span>互角（±200以内）</span><input type="color" id="evgr"></label><div style="color:var(--sub);font-size:12px;padding:4px 10px">解析済みの手に、グラフ・指し手リスト・ツリーで点が付きます。±200以内は灰色、それを超えると、やや有利→優勢→勝勢の順に色が濃くなります。</div><div id="evr" style="color:var(--sub);padding:6px 10px;cursor:pointer">色を初期値に戻す</div></div><div style="padding:8px 22px 0;font-weight:700">手の判定（好手・悪手）</div><div class="st" style="padding:0 12px"><label><span>判定を表示</span><input type="checkbox" id="jdon"></label><label><span>疑問手（損失が次以上）</span><input type="number" id="jdq" min="0"></label><label><span>悪手（損失が次以上）</span><input type="number" id="jdb" min="0"></label><label><span>大悪手（損失が次以上）</span><input type="number" id="jdx" min="0"></label><label><span>好手（次善手との差が次以上）</span><input type="number" id="jdg" min="0"></label><div style="color:var(--sub);font-size:12px;padding:4px 10px">損失は、最善手を指した場合と比べた評価値の下がり幅です。前後の局面が解析済みの手だけ判定します。好手は、最善手で、次善手との差が大きいときに付きます（候補手数2以上が必要）。</div></div>`+'<div class="ok" id="stok">適用</div><div id="stai" style="text-align:center;color:var(--ac);cursor:pointer">AI設定を開く</div><div id="strs" style="color:var(--sub);text-align:center">色と判定を初期値に戻す</div>';
-o.append(s);o.onclick=e=>{if(e.target===o)o.remove()};document.body.append(o);fillEvc();jdFill();$('#tanim').checked=TANIM();$('#tanim').onchange=e=>{try{localStorage.setItem('tanim',e.target.checked?'1':'0')}catch(x){}};$('#bszr').onclick=()=>{if(window.bszReset)window.bszReset();toast('盤面の大きさを戻しました')};
-s.querySelectorAll('[data-f]').forEach(b=>b.onclick=()=>{setPF(b.dataset.f);s.querySelectorAll('[data-f]').forEach(x=>x.style.outline=x===b?'2px solid var(--ac)':'');render()});
-$('#evr').onclick=()=>{Object.assign(EVC,EVC_DEF());saveEVC();fillEvc()};
-$('#stok').onclick=()=>{readEvc();jdRead();o.remove();render();toast('設定を保存しました')};
-$('#stai').onclick=()=>{o.remove();aiDlg()};
-$('#strs').onclick=()=>{Object.assign(EVC,EVC_DEF());saveEVC();Object.assign(JD,JD_DEF());saveJD();fillEvc();jdFill()}}
+let ST_RET=null,HOME_TAB='list';
+function setHomeTab(t){
+  HOME_TAB=t;
+  fabClose();
+  const nk=$('#nki'),nt=$('#ntr'),ns=$('#nst');
+  const ls=$('#list'),tp=$('#trpane'),sp=$('#stpane'),fw=$('#fabwrap');
+  if(nk)nk.classList.toggle('on',t==='list');
+  if(nt)nt.classList.toggle('on',t==='practice');
+  if(ns)ns.classList.toggle('on',t==='settings');
+  if(ls)ls.classList.toggle('hide',t!=='list');
+  if(tp)tp.classList.toggle('hide',t!=='practice');
+  if(sp)sp.classList.toggle('hide',t!=='settings');
+  if(fw)fw.classList.toggle('hide',t!=='list');
+  if(t==='practice')renderPracticePane();
+  else if(t==='settings')renderSettingsPane();
+  else ST_RET=null;
+}
+function renderPracticePane(){
+  const p=$('#trpane');if(!p)return;
+  const sorted=[...G].sort((a,b)=>b.t-a.t);
+  if(!sorted.length){
+    p.innerHTML='<div class="st-card"><div class="st-card-t">手順練習</div><div style="color:var(--sub);font-size:13px">棋譜がありません。先に「棋譜」タブから棋譜を作成してください。</div></div>';
+    return;
+  }
+  p.innerHTML='<div style="font-size:12px;color:var(--sub);margin:0 4px 8px">練習したい棋譜と手番を選んでください</div>'
+  +sorted.map(o=>{
+    const has=o.root&&o.root.ch&&o.root.ch.length>0;
+    return '<div class="tr-item"><div><div style="font-weight:700;font-size:14px">'+esc(o.title)+'</div><div style="font-size:11.5px;color:var(--sub)">'+fmt(o.t)+'</div></div>'
+    +(has?'<div class="tr-btns"><button class="ab sm btn-start" data-tr0="'+o.id+'">先手で練習</button><button class="ab sm" data-tr1="'+o.id+'">後手で練習</button></div>'
+    :'<span style="font-size:12px;color:var(--sub)">指し手なし</span>')+'</div>';
+  }).join('');
+  p.querySelectorAll('[data-tr0]').forEach(b=>b.onclick=()=>{const o=G.find(x=>x.id===b.dataset.tr0);if(o)trStart(o,0)});
+  p.querySelectorAll('[data-tr1]').forEach(b=>b.onclick=()=>{const o=G.find(x=>x.id===b.dataset.tr1);if(o)trStart(o,1)});
+}
+function renderSettingsPane(){
+  const s=$('#stpane');if(!s)return;
+  let fc='';try{fc=localStorage.getItem('pf')||''}catch(e){}
+  s.innerHTML=''
+  +'<div class="st-card"><div class="st-card-t">駒の書体・表示</div>'
+  +'<div id="fseg" style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px">'+FN.map(([n,l])=>'<button class="ab" data-f="'+n+'" style="font-size:15px;'+(n===fc?'outline:2px solid var(--ac)':'')+'">'+l+'</button>').join('')+'</div>'
+  +'<div class="st"><label><span>分岐ツリーのアニメーション</span><input type="checkbox" id="tanim"></label></div>'
+  +'<div style="margin-top:8px"><button class="ab" id="bszr">盤面の大きさを初期値に戻す</button></div></div>'
+  +'<div class="st-card"><div class="st-card-t">評価値の色分け（点の色）</div>'
+  +'<div class="st"><label><span>色をつける</span><input type="checkbox" id="evon"></label>'
+  +'<label><span>先手 やや有利／優勢／勝勢</span><span><input type="color" id="evs0"><input type="color" id="evs1"><input type="color" id="evs2"></span></label>'
+  +'<label><span>後手 やや有利／優勢／勝勢</span><span><input type="color" id="evg0"><input type="color" id="evg1"><input type="color" id="evg2"></span></label>'
+  +'<label><span>互角（±200以内）</span><input type="color" id="evgr"></label>'
+  +'<div style="color:var(--sub);font-size:12px;padding:4px 0">解析済みの手に、グラフ・指し手リスト・ツリーで点が付きます。±200以内は灰色、それを超えると、やや有利→優勢→勝勢の順に色が濃くなります。</div>'
+  +'<div style="margin-top:4px"><button class="ab" id="evr">色を初期値に戻す</button></div></div></div>'
+  +'<div class="st-card"><div class="st-card-t">手の判定（好手・悪手）</div>'
+  +'<div class="st"><label><span>判定を表示</span><input type="checkbox" id="jdon"></label>'
+  +'<label><span>疑問手（損失が次以上）</span><input type="number" id="jdq" min="0"></label>'
+  +'<label><span>悪手（損失が次以上）</span><input type="number" id="jdb" min="0"></label>'
+  +'<label><span>大悪手（損失が次以上）</span><input type="number" id="jdx" min="0"></label>'
+  +'<label><span>好手（次善手との差が次以上）</span><input type="number" id="jdg" min="0"></label>'
+  +'<div style="color:var(--sub);font-size:12px;padding:4px 0">損失は、最善手を指した場合と比べた評価値の下がり幅です。前後の局面が解析済みの手だけ判定します。好手は、最善手で、次善手との差が大きいときに付きます（候補手数2以上が必要）。</div></div></div>'
+  +'<div class="st-acts"><div class="ok" id="stok">適用</div><button class="ab" id="stai">AI設定を開く</button><button class="ab" id="strs">色と判定を初期値に戻す</button>'+(ST_RET?'<button class="ab" id="stbk">棋譜画面に戻る</button>':'')+'</div>';
+  fillEvc();jdFill();
+  $('#tanim').checked=TANIM();
+  $('#tanim').onchange=e=>{try{localStorage.setItem('tanim',e.target.checked?'1':'0')}catch(x){}};
+  $('#bszr').onclick=()=>{if(window.bszReset)window.bszReset();toast('盤面の大きさを戻しました')};
+  s.querySelectorAll('[data-f]').forEach(b=>{
+    b.style.fontFamily="'"+b.dataset.f+"',serif";
+    b.onclick=()=>{setPF(b.dataset.f);s.querySelectorAll('[data-f]').forEach(x=>x.style.outline=x===b?'2px solid var(--ac)':'');render()};
+  });
+  $('#evr').onclick=()=>{Object.assign(EVC,EVC_DEF());saveEVC();fillEvc()};
+  $('#stok').onclick=()=>{readEvc();jdRead();toast('設定を保存しました');if(ST_RET){const rv=ST_RET;ST_RET=null;setHomeTab('list');show(rv)}else render()};
+  $('#stai').onclick=()=>{aiDlg()};
+  $('#strs').onclick=()=>{Object.assign(EVC,EVC_DEF());saveEVC();Object.assign(JD,JD_DEF());saveJD();fillEvc();jdFill()};
+  const bk=$('#stbk');if(bk)bk.onclick=()=>{const rv=ST_RET;ST_RET=null;setHomeTab('list');show(rv)};
+}
+function setDlg(){
+  if(view!=='home'){ST_RET=view;show('home')}
+  setHomeTab('settings');
+}
 (function(){const sp=document.getElementById('split'),gm=document.getElementById('game'),bd=document.getElementById('bd');if(!sp)return;
 const apply=px=>{if(px==null){gm.classList.remove('us');gm.style.removeProperty('--bsz')}else{gm.classList.add('us');gm.style.setProperty('--bsz',Math.round(px)+'px')}};
 const sync=()=>{const w=bd.clientWidth;if(w){document.getElementById('bw').style.setProperty('--cs',((w-14)/9)+'px');if(typeof drawArrows==='function')drawArrows()}};
@@ -1425,7 +1635,7 @@ if(mv<6&&now-lt<350){apply(null);try{localStorage.removeItem('bsz')}catch(x){}lt
 sync();if(typeof rGame==='function')rGame(true)};
 sp.addEventListener('pointerup',end);sp.addEventListener('pointercancel',end);
 window.bszReset=()=>{apply(null);try{localStorage.removeItem('bsz')}catch(x){}sync();rGame(true)}})();
-$('#nst').onclick=setDlg;
+$('#nst').onclick=setDlg;$('#nki').onclick=()=>setHomeTab('list');
 let RT=null;window.addEventListener('resize',()=>{clearTimeout(RT);RT=setTimeout(()=>{if(view==='game')rGame()},150)});
 function nextB(){if(!EN.batch||!EN.batch.length){EN.batch=null;if(EN.origin){cur=EN.origin;EN.origin=null}rGame();return}const n=EN.batch.shift();if(EN.bForce)delete n.an;cur=n;EN.last=n;sel=null;analyze();rGame()}
 function bmCls(x,y){return''}
