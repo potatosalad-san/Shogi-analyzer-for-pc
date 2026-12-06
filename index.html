@@ -1052,7 +1052,7 @@ function anTxt(n){const a=n.an,st=getSt(n),k=st.side?-1:1,sc=a.sc,v=sc.mate!=nul
 return '*評価値 '+v+'（深さ'+a.depth+'）'+(a.best&&UR.test(a.best)?' 最善手 '+pvJa(st,[a.best],1)[0]:'')+'\n'+(pv.length?'*読み筋 '+pv.join(' ')+'\n':'')}
 function dl(name,text,type,bom){const b=new Blob([(bom===false?'':'\ufeff')+text],{type:type||'text/plain'}),a=document.createElement('a');a.href=URL.createObjectURL(b);a.download=name;document.body.append(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1500)}
 function copyTxt(t){const man=()=>dlg('手動でコピーしてください',g.title,1,()=>{},t);navigator.clipboard?navigator.clipboard.writeText(t).then(()=>toast('コピーしました'),man):man()}
-const fname=ext=>g.title.replace(/[\\/:*?"<>|]/g, '_')+'.'+ext;
+const fname=ext=>g.title.replace(/[\\/:*?"<>|]/g,'_')+'.'+ext;
 function exportMenu(){sheet([['棋譜のみ：コピー',()=>copyTxt(toKif(false))],['棋譜のみ：ファイル保存（.kif）',()=>dl(fname('kif'),toKif(false))],
 ['解析結果つき：コピー（KIFコメント付き）',()=>copyTxt(toKif(true))],['解析結果つき：ファイル保存（.kif）',()=>dl(fname('kif'),toKif(true))],
 ['全データ：ファイル保存（.json／棋譜・分岐・解析）',()=>dl(fname('json'),JSON.stringify({format:'kifu-note',version:1,title:g.title,kind:g.kind,me:g.me,root:g.root},rep),'application/json',false)]])}
@@ -1254,7 +1254,7 @@ function applyOpts(){if(!EN.ready)return;if(EN.busy){EN.opt=true;EN.yn.postMessa
 function stUI(){const m=ST.mode;$('#sm').value=m;$('#sv').value=m==='nodes'?ST.n:m==='depth'?ST.d:ST.t;$('#sv').step=m==='movetime'?'0.5':'1';$('#sv').style.display=m==='infinite'?'none':'';$('#sth').value=ST.th;$('#shs').value=ST.hash;$('#smp').value=ST.mpv}
 function stRead(){const m=$('#sm').value,v=+$('#sv').value||1;ST.mode=m;if(m==='nodes')ST.n=Math.max(1000,Math.round(v));else if(m==='depth')ST.d=Math.min(60,Math.max(1,Math.round(v)));else ST.t=Math.min(300,Math.max(.5,v));
 ST.th=Math.min(256,Math.max(1,Math.round(+$('#sth').value||1)));ST.hash=+$('#shs').value;ST.mpv=Math.min(5,Math.max(1,Math.round(+$('#smp').value||1)));saveST();stUI()}
-const SF={歩:'P',香:'L',桂:'N',銀:'S',金:'G',角:'B',飛:'R',玉:'K'},LP={P:'歩',L:'香',N:'桂',S:'銀',G:'金',B:'角',R:'飛'};
+const SF={歩:'P',香:'L',桂:'N',銀:'S',角:'B',飛:'R',金:'G',玉:'K'},LP={P:'歩',L:'香',N:'桂',S:'銀',G:'金',B:'角',R:'飛'};
 function toSfen(st,n){const r=[];for(let y=1;y<=9;y++){let t='',e=0;for(let x=9;x>=1;x--){const c=st.b[y][x];if(!c){e++;continue}if(e){t+=e;e=0}let l=SF[U[c.p]||c.p];if(U[c.p])l='+'+l;t+=c.s?l.toLowerCase():l}if(e)t+=e;r.push(t)}
 let h='';for(const s of[0,1])for(const p of'飛角金銀桂香歩'){const k=st.h[s][p]||0;if(k>0)h+=(k>1?k:'')+(s?SF[p].toLowerCase():SF[p])}
 return r.join('/')+' '+(st.side?'w':'b')+' '+(h||'-')+' '+n}
@@ -1263,37 +1263,6 @@ function fromUsi(u){if(u[1]==='*')return{drop:LP[u[0]],tx:+u[2],ty:ra(u[3])};ret
 function pvJa(st,pv,n){const o=[];try{for(const u of pv.slice(0,n)){if(!UR.test(u))break;const m=fromUsi(u);o.push(label(st,m));st=apply(st,m)}}catch(e){}return o}
 const dep=n=>{let d=0;for(;n.par;n=n.par)d++;return d};
 const idb=(m,k,v)=>new Promise((ok,ng)=>{const q=indexedDB.open('kifu-en',1);q.onupgradeneeded=()=>q.result.createObjectStore('f');q.onsuccess=()=>{const t=q.result.transaction('f',m),o=t.objectStore('f'),r=m==='readwrite'?o.put(v,k):o.get(k);t.oncomplete=()=>ok(r.result);t.onerror=()=>ng(t.error)};q.onerror=()=>ng(q.error)});
-
-/* 自動で eval/nn.bin と eval/progress.bin をフェッチしてIndexedDBに保存する関数 */
-async function autoLoadEvalFiles() {
-  try {
-    const existingNN = await idb('readonly', 'nn').catch(() => null);
-    if (!existingNN) {
-      const res = await fetch('eval/nn.bin');
-      if (res.ok) {
-        const buf = await res.arrayBuffer();
-        await idb('readwrite', 'nn', buf);
-      }
-    }
-  } catch (e) {
-    console.warn('nn.binの自動取得に失敗:', e);
-  }
-
-  try {
-    const existingProg = await idb('readonly', 'progress').catch(() => null);
-    if (!existingProg) {
-      const res = await fetch('eval/progress.bin');
-      if (res.ok) {
-        const buf = await res.arrayBuffer();
-        await idb('readwrite', 'progress', buf);
-      }
-    }
-  } catch (e) {
-    console.warn('progress.binの自動取得に失敗:', e);
-  }
-}
-autoLoadEvalFiles();
-
 function syncAN(){if((!AN||AN.node!==cur)&&cur.an&&!(EN.busy&&EN.node===cur))AN={node:cur,lines:{},...cur.an}}
 function rGraph(){const e=$('#ang');if(!e||!g||!cur)return;const ps=path(),N=Math.max(ps.length,20),W=Math.max(300,Math.round(e.clientWidth||340)),H=Math.max(100,Math.min(Math.round((innerHeight||800)*.17),Math.round(W*.24))),L=40,R=8,X=i=>L+(W-L-R)*i/N,Y=v=>H/2-Math.max(-2000,Math.min(2000,v))/2000*(H/2-10);
 let d='',pv=false,cv=null;const dots=[],rings=[];const ci=cur===g.root?0:ps.indexOf(cur)+1;
@@ -1503,37 +1472,15 @@ const ok=await fetch(url,{method:'HEAD'}).then(r=>r.ok).catch(()=>false);if(!ok)
 sheet([['評価関数の扱い',()=>{}],['内蔵（そのまま使う）',()=>ebSave(name,url,false)],['nn.binを別途読み込む（評価関数なし版）',()=>ebSave(name,url,true)]])})})}
 function ebInit(){ebRefresh();$('#ebs').onchange=e=>{try{localStorage.setItem('bisel',e.target.value)}catch(x){}if(EN.ready||EN.yn)enStart()};$('#eba').onclick=ebAdd;
 $('#ebn').onclick=()=>{const c=ebCur();if(c.std){toast('標準のエンジンは名前を変えられません');return}dlg('エンジン名',c.name,0,t=>{const L=ebUser(),x=L.find(y=>y.id===c.id);if(x){x.name=t;ebSaveList(L);ebRefresh()}})};
-$('#ebd').onclick=()=>{const c=ebCur();if(c.std){toast('標準のエンジンは削除できません');return}sheet([['「'+c.name+'」を登録から削除',()=>{ebSaveList(ebUser().filter(y=>y.id!==c.id));try{localStorage.setItem('bisel','halfkp')}catch(x){}ebRefresh()},'dg']])}}
+$('#ebd').onclick=()=>{const c=ebCur();if(c.std){toast('標準のエンジンは削除できません');return}sheet([['「'+c.name+'」を一覧から削除',()=>{ebSaveList(ebUser().filter(y=>y.id!==c.id));try{localStorage.setItem('bisel','halfkp')}catch(x){}ebRefresh()},'dg']])}}
 async function enStart(){const o=$('#ens'),say=t=>{o.textContent=t;stg=t};let stg='';try{EN.optsRaw=[];say('エンジン読み込み中…');
 const NAT=!!window.nativeEngine;let ld=NAT;const eb=NAT?null:ebCur();if(!NAT){await enStop();ld=await ebLoad(eb.url);if(ld){EN.url=eb.url;EN.needEval=!!eb.needEval;EN.ename=eb.name}}
 if(!ld)throw new Error('エンジンのファイルが見つかりません: '+(eb?eb.url:''));
 if(NAT){const r=await nativeEngine.start();if(!r.ok)throw new Error(r.error);EN.eid=r.id;EN.F=()=>({postMessage:t=>nativeEngine.send(t),addMessageListener:f=>nativeEngine.onLine(f)});EN.url='native';say('外部エンジン起動: '+r.path)}else{EN.F=EF[eb.url];if(!EN.F)throw new Error('エンジンの読み込み関数が見つかりません')}
 if(!NAT&&typeof SharedArrayBuffer==='undefined')throw new Error('このページでは SharedArrayBuffer が使えません。ページを2回再読み込みしてください。直らない場合は、プライベートブラウズを避け、ホーム画面追加ではなくブラウザで開いてください。');
 const yn=await EN.F();EN.yn=yn;yn.addMessageListener(onLine);const P=t=>yn.postMessage(t),W=k=>new Promise((r,j)=>{const tm=setTimeout(()=>{EN.w=null;j(new Error(k+' が返りません（エンジンが停止した可能性があります）'))},30000);EN.w=l=>{if(l.startsWith(k)){clearTimeout(tm);EN.w=null;r()}}});
-let w=W('usiok');P('usi');await w;if(NAT&&EN.eid){localStorage.setItem('eol:'+EN.eid,JSON.stringify(EN.optsRaw.map(parseOpt).filter(Boolean)));const V=JSON.parse(localStorage.getItem('eov:'+EN.eid)||'{}');for(const k in V)P('setoption name '+k+' value '+V[k])}EN.src=NAT?'外部エンジン':EN.needEval?'なし':'内蔵';
-
-/* IndexedDBから nn.bin と progress.bin を読み込み、仮想ファイルシステムに書き込む */
-const nnData = await idb('readonly', 'nn').catch(() => null);
-const progData = await idb('readonly', 'progress').catch(() => null);
-
-if((nnData || progData) && (NAT || !EN.needEval)){
-  /* 内蔵評価関数あり（水匠5内蔵など）の場合はそちらを優先 */
-} else if(nnData || progData){
-  if(yn.FS && yn.FS.writeFile){
-    try{ yn.FS.mkdir('/eval') }catch(e){}
-    if(nnData){
-      yn.FS.writeFile('/eval/nn.bin', new Uint8Array(nnData));
-    }
-    if(progData){
-      yn.FS.writeFile('/eval/progress.bin', new Uint8Array(progData));
-    }
-    P('setoption name EvalDir value /eval');
-    EN.src = progData ? '内蔵(nn.bin & progress.bin)' : '内蔵(nn.bin)';
-  } else {
-    say('このエンジンはファイルシステムを公開していないため、nn.binを渡せません。内蔵評価関数で動作します。');
-  }
-}
-
+let w=W('usiok');P('usi');await w;if(NAT&&EN.eid){localStorage.setItem('eol:'+EN.eid,JSON.stringify(EN.optsRaw.map(parseOpt).filter(Boolean)));const V=JSON.parse(localStorage.getItem('eov:'+EN.eid)||'{}');for(const k in V)P('setoption name '+k+' value '+V[k])}EN.src=NAT?'外部エンジン':EN.needEval?'なし':'内蔵';const nn=await idb('readonly','nn').catch(()=>null);
+if(nn&&(NAT||!EN.needEval)){}else if(nn){if(yn.FS&&yn.FS.writeFile){try{yn.FS.mkdir('/eval')}catch(e){}yn.FS.writeFile('/eval/nn.bin',new Uint8Array(nn));P('setoption name EvalDir value /eval');EN.src='nn.bin(水匠5)'}else say('このエンジンはファイルシステムを公開していないため、nn.binを渡せません。内蔵評価関数で動作します。')}
 say('オプション設定中…');P('setoption name USI_Hash value '+ST.hash);P('setoption name PvInterval value 0');P('setoption name Threads value '+ST.th);if(ST.mpv>1)P('setoption name MultiPV value '+ST.mpv);
 say('評価関数を読み込み中（isready）…');w=W('readyok');P('isready');await w;EN.ready=true;EN.last=null;o.textContent='起動済み: '+(EN.ename||'')+'（評価関数: '+EN.src+'）'+(EN.idn?'\n'+EN.idn:'');rGame()}catch(e){console.error(e);say('エラー: '+(e.message||e)+'\n[停止した段階: '+stg+']'+(EN.log.length?'\n--- エンジンの出力 ---\n'+EN.log.slice(-8).join('\n'):''))}}
 window.addEventListener('unhandledrejection',e=>{const o=$('#ens'),m=String(e.reason&&e.reason.message||e.reason);if(o&&/exit|terminated|abort/i.test(m))o.textContent='エンジンが停止しました: '+m+(EN.log.length?'\n--- エンジンの出力 ---\n'+EN.log.slice(-8).join('\n'):'')});
