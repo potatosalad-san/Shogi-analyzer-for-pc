@@ -1,0 +1,63 @@
+name: build-yaneuraou-win
+
+on:
+  workflow_dispatch:
+    inputs:
+      target_cpu:
+        description: "CPU最適化（迷ったら AVX2、古いPC向けは SSE42）"
+        default: "AVX2"
+        type: choice
+        options:
+          - AVX2
+          - SSE42
+
+jobs:
+  build:
+    runs-on: windows-latest
+    defaults:
+      run:
+        shell: msys2 {0}
+    steps:
+      - name: Setup MSYS2
+        uses: msys2/setup-msys2@v2
+        with:
+          msystem: UCRT64
+          update: true
+          install: >-
+            git
+            make
+            mingw-w64-ucrt-x86_64-gcc
+            mingw-w64-ucrt-x86_64-python
+
+      - name: Clone YaneuraOu
+        run: |
+          git clone --depth 1 https://github.com/yaneurao/YaneuraOu.git yaneuraou
+
+      - name: Build for 11micro (SFNN_ka2_2048_8_64_progress8)
+        run: |
+          cd yaneuraou/source
+          make clean
+          make -j$(nproc) tournament \
+            COMPILER=g++ \
+            PYTHON=python3 \
+            TARGET_CPU=${{ inputs.target_cpu }} \
+            YANEURAOU_EDITION=YANEURAOU_ENGINE_SFNN_ka2_2048_8_64_progress8
+          mkdir -p ../../out
+          cp YaneuraOu-by-gcc.exe ../../out/yaneuraou-11micro.exe
+
+      - name: Build for 11mini (SFNN_ka2_4096_8_64_progress8)
+        run: |
+          cd yaneuraou/source
+          make clean
+          make -j$(nproc) tournament \
+            COMPILER=g++ \
+            PYTHON=python3 \
+            TARGET_CPU=${{ inputs.target_cpu }} \
+            YANEURAOU_EDITION=YANEURAOU_ENGINE_SFNN_ka2_4096_8_64_progress8
+          cp YaneuraOu-by-gcc.exe ../../out/yaneuraou-11mini.exe
+
+      - name: Upload built executables
+        uses: actions/upload-artifact@v4
+        with:
+          name: yaneuraou-win-${{ inputs.target_cpu }}
+          path: out/*.exe
