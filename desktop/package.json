@@ -17,6 +17,12 @@
       "preload.js",
       "site.json"
     ],
+    "extraResources": [
+      {
+        "from": "bin",
+        "to": "bin"
+      }
+    ],
     "win": {
       "target": "portable"
     }
