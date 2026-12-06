@@ -5,8 +5,19 @@ const {spawn}=require('child_process');const fs=require('fs'),path=require('path
 let SITE='https://potatosalad-san.github.io/Shogi-analyzer-for-pc/';
 try{SITE=require('./site.json').url}catch(e){}
 const cfg=()=>path.join(app.getPath('userData'),'engine.json');
+function bundledEnginePath(){
+  const base=app.isPackaged?process.resourcesPath:__dirname;
+  const p=path.join(base,'bin','yaneuraou.exe');
+  return fs.existsSync(p)?p:null;
+}
 function rd(){let c={};try{c=JSON.parse(fs.readFileSync(cfg(),'utf8'))}catch(e){}
   if(!c.engines)c.engines=c.path?[{id:crypto.randomUUID(),name:path.basename(c.path).replace(/\.exe$/i,''),path:c.path}]:[];
+  const bp=bundledEnginePath();
+  if(bp){
+    const b=c.engines.find(e=>e.id==='bundled-yaneuraou');
+    if(!b)c.engines.unshift({id:'bundled-yaneuraou',name:'やねうら王（内蔵）',path:bp});
+    else b.path=bp;
+  }
   if(!c.active||!c.engines.some(e=>e.id===c.active))c.active=c.engines[0]?c.engines[0].id:null;return c}
 const wr=c=>fs.writeFileSync(cfg(),JSON.stringify({engines:c.engines,active:c.active}));
 let win=null,proc=null,buf='';
