@@ -1828,4 +1828,5 @@ if(t||er){history.replaceState(null,'',location.pathname+location.search);
 if(t){try{await signInWithCredential(auth,new OAuthProvider('google.com').credential({idToken:t[1],rawNonce:sessionStorage.getItem('gn')}))}catch(e){alert('ログイン失敗: '+(e.code||e.message))}}else alert('Googleログインエラー: '+er[1])}}
 }
 </script>
+   <script src="assets/layout.js" defer></script>
 </body></html>
