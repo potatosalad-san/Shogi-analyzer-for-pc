@@ -1,0 +1,17 @@
+[
+  {
+    "name": "YaneuraOu（やねうら王）",
+    "subtitle": "ライセンス: 1 件（GPL-3.0）",
+    "file": "licenses/YaneuraOu.txt"
+  },
+  {
+    "name": "つようら王11mini / 11micro",
+    "subtitle": "ライセンス: 1 件（MIT）",
+    "file": "licenses/TsuyouraOu.txt"
+  },
+  {
+    "name": "サンプル（本文を直接書く例）",
+    "subtitle": "ライセンス: 1 件",
+    "text": "ここにライセンス本文を直接書くこともできます。\n改行もそのまま表示されます。"
+  }
+]
