@@ -315,3 +315,22 @@
 }
 :root[data-theme="dark"] .ktag.pr{background:rgba(239,83,80,0.24);color:#ff8a65}
 :root[data-theme="dark"] .ktag.jo{background:rgba(67,160,71,0.24);color:#81c784}
+
+/* ===== ワイド画面：左に棋譜一覧、右に盤面・解析を同時表示 ===== */
+#stpane,#trpane,#trshpane,#hintpane,#licpane{overflow:auto;flex:1;min-height:0}
+@media(min-width:1280px) and (min-height:560px) and (orientation:landscape){
+  main{flex-direction:row;gap:0}
+  #home{display:flex!important;flex:none;width:340px;min-width:0;border-right:1px solid var(--ln);animation:none}
+  main:has(#home.on) #home{flex:1;width:auto;border-right:0}
+  #game,#tree{flex:1;min-width:0}
+  #home .hbar{padding:8px 10px}
+  #list{overflow:auto;flex:1;min-height:0;grid-template-columns:1fr;max-width:none;width:100%;margin:0;padding:6px 10px 90px}
+  main:has(#home.on) #list{grid-template-columns:repeat(auto-fill,minmax(268px,1fr));max-width:980px;margin:0 auto}
+  .it{padding:11px 12px}
+  #fabwrap{left:20px;right:auto;align-items:flex-start}
+  #fabmenu{align-items:flex-start}
+  #game.on{grid-template-columns:minmax(0,1fr) max(360px,30vw)}
+  #bd{width:min(calc(100dvh - 165px),calc(100vw - 340px - max(360px,30vw) - 110px))}
+  #game.am{grid-template-columns:minmax(0,1fr) minmax(380px,38vw)}
+  #game.am #bd{width:min(calc(100dvh - 165px),calc(100vw - 340px - max(380px,38vw) - 110px))}
+}
