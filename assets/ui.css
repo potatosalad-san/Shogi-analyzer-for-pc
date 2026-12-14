@@ -316,22 +316,63 @@
 :root[data-theme="dark"] .ktag.pr{background:rgba(239,83,80,0.24);color:#ff8a65}
 :root[data-theme="dark"] .ktag.jo{background:rgba(67,160,71,0.24);color:#81c784}
 
-/* ===== PC横画面：自由レイアウト（ドラッグ移動＆縦横つまみリサイズ） ===== */
-.lp-head,.rsz,#dock-bw{display:none}
+/* ===== My Layout 設定カード ===== */
+.ml-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:8px 12px;margin-bottom:10px;font-size:13px}
+.ml-grid label{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:6px 10px;border-radius:12px;background:var(--lg-surface-thin);border:1px solid var(--ln)}
+.ml-grid select{font-size:12px;padding:3px 8px;border-radius:8px;border:1px solid var(--lg-border);background:var(--lg-surface-strong);color:var(--fg)}
+.ml-save-row{display:flex;gap:8px;align-items:center;margin:8px 0 12px}
+.ml-save-row input{flex:1;padding:7px 12px;border-radius:999px;border:1px solid var(--lg-border);background:var(--lg-surface-thin);color:var(--fg);font-size:13px;outline:none}
+.ml-list{display:flex;flex-direction:column;gap:6px}
+.ml-item{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px 12px;border-radius:12px;background:var(--lg-surface-thin);border:1px solid var(--ln);font-size:13px;font-weight:600}
+
+/* ===== PC横画面：自由レイアウト（My Layout・持ち駒サイズ統一・つまみリサイズ） ===== */
+#lp-bar,.lp-head,.rsz,#dock-bw{display:none}
+.lp-hidden{display:none!important}
 @media(min-width:820px) and (min-height:560px) and (orientation:landscape){
+  /* 持ち駒のサイズを盤面の駒（80%×88%）と完全に揃える */
+  .hand{width:calc(var(--cs) * 1.15)!important}
+  .hp .pc{width:calc(var(--cs) * 0.80)!important;height:calc(var(--cs) * 0.88)!important;font-size:calc(var(--cs) * 0.36)!important}
+
   #game.on{
     grid-template-columns:var(--col-bd,minmax(360px,42vw)) 10px minmax(0,1fr);
-    grid-template-rows:auto minmax(0,1fr) auto;
-    grid-template-areas:"bw rsz1 mid" "dock rsz1 mid" "ctl rsz1 mid";
+    grid-template-rows:auto auto minmax(0,1fr) auto;
+    grid-template-areas:"bar bar bar" "bw rsz1 mid" "dock rsz1 mid" "ctl rsz1 mid";
     gap:6px 0;
   }
   #game.am{
     grid-template-columns:var(--col-bd,minmax(350px,38vw)) 10px minmax(0,1fr);
   }
+  #lp-bar{
+    grid-area:bar;
+    display:flex;
+    flex-wrap:wrap;
+    align-items:center;
+    gap:8px;
+    padding:5px 12px;
+    border-radius:16px;
+    background:var(--lg-surface);
+    border:1px solid var(--lg-border);
+    box-shadow:var(--lg-shadow-sm);
+    font-size:12px;
+  }
+  .lp-blab{font-weight:700;color:var(--sub);margin-right:2px}
+  #lp-sel{
+    padding:4px 10px;
+    border-radius:999px;
+    border:1px solid var(--lg-border);
+    background:var(--lg-surface-strong);
+    color:var(--fg);
+    font-size:12px;
+    font-weight:600;
+    outline:none;
+  }
+  #lp-restore{display:inline-flex;flex-wrap:wrap;gap:6px;margin-left:auto}
+  .lp-add-btn{background:var(--lg-tint-soft)!important;border-color:var(--ac)!important;color:var(--ac)!important}
+
   #bw{grid-area:bw;position:relative;align-self:start;justify-self:stretch}
   #game.on #bd{
-    width:var(--h-bd,min(calc(100dvh - 180px),calc(100% - 135px)));
-    max-width:calc(100% - 135px);
+    width:var(--h-bd,min(calc(100dvh - 210px),calc(100% - 115px)));
+    max-width:calc(100% - 115px);
   }
   #dock-bw{
     grid-area:dock;
@@ -372,6 +413,7 @@
     height:100%;
     overflow-y:auto;
   }
+  #game.on #ml.lp-hidden{display:none!important}
   #game.on #rt{
     flex:1 1 0%;
     min-width:0;
@@ -385,7 +427,8 @@
     overflow-y:auto!important;
     padding:8px 10px!important;
   }
-  #game.am #anr{flex:1 1 auto;min-height:140px;overflow-y:auto}
+  #lp-anr{flex:1 1 auto;min-height:140px;display:flex;flex-direction:column}
+  #game.am #anr{flex:1 1 auto;min-height:120px;overflow-y:auto}
 
   /* ドラッグ可能なパネルヘッダー */
   .lp-wrap{display:flex;flex-direction:column;position:relative;flex:none}
@@ -413,11 +456,12 @@
     user-select:none;
     border-radius:10px;
   }
+  .lp-ml-head{cursor:default;margin-bottom:4px}
   .lp-head:hover{background:var(--lg-surface-thin);color:var(--fg)}
   .lp-head:active{cursor:grabbing}
   .lp-grip{font-size:13px;opacity:.65}
   .lp-ttl{flex:1}
-  .lp-mv{
+  .lp-mv,.lp-x{
     border:1px solid var(--lg-border);
     background:var(--lg-surface-strong);
     color:var(--fg);
@@ -427,6 +471,7 @@
     cursor:pointer;
   }
   .lp-mv:hover{border-color:var(--ac);color:var(--ac)}
+  .lp-x:hover{border-color:#ef5350;color:#ef5350}
 
   /* リサイズつまみ（縦・横） */
   .rsz{display:flex;align-items:center;justify-content:center;flex:none;user-select:none;touch-action:none;z-index:6}
