@@ -957,7 +957,7 @@ navigator.serviceWorker.register('coi-sw.js').then(r=>{r.update();if(r.active&&!
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Yuji+Boku&family=Yuji+Mai&family=Yuji+Syuku&family=Zen+Antique&text=%E3%81%84%E3%81%A8%E3%81%AA%E3%82%8B%E3%82%8C%E3%82%A2%E3%82%A3%E3%82%AF%E3%83%86%E3%83%B3%E3%83%BC%E5%85%A8%E5%85%B5%E5%9C%AD%E5%A2%A8%E5%A4%AA%E5%AD%97%E5%B0%86%E5%B0%87%E6%88%90%E6%96%87%E6%98%87%E6%98%8E%E6%9B%B8%E6%9C%9D%E6%9D%8F%E6%A1%82%E6%A5%B7%E6%AD%A3%E6%AD%A9%E6%B5%81%E7%8E%89%E7%8E%8B%E7%97%95%E7%AB%AF%E7%AD%86%E7%B2%9B%E8%88%9E%E8%A1%8C%E8%A7%92%E8%BB%8A%E9%87%91%E9%8A%80%E9%A3%9B%E9%A6%99%E9%A6%AC%E9%BE%8D%EF%BC%88%EF%BC%89&display=swap">
 </head><body>
 <div id="lg-glow"></div>
-<header><button class="ib" id="bk" style="display:none">←</button><h1 id="ttl">棋譜ラボ</h1><button class="ib" id="undo" title="変更を戻す" style="display:none">↶</button><button class="ib" id="redo" title="変更を進める" style="display:none">↷</button><button class="ib" id="cs">☁</button><button class="ib" id="mn">⋮</button></header>
+<header><button class="ib" id="bk" style="display:none">←</button><h1 id="ttl">棋譜ラボ</h1><button class="ib" id="undo" title="変更を戻す" style="display:none">↶</button><button class="ib" id="redo" title="変更を進める" style="display:none">↷</button><button class="ib" id="cs">☁</button><button class="ib" id="expb" title="書き出し・コピー" style="display:none"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12"/><path d="M7 8l5-5 5 5"/><path d="M5 14v5a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-5"/></svg></button><button class="ib" id="mn">⋮</button></header>
 <main>
 <section class="v on" id="home"><div class="hbar"><div class="pills" id="homeTabs"><button class="pill on" data-tab="list" id="nki">棋譜</button><button class="pill" data-tab="practice" id="ntr">練習</button><button class="pill" data-tab="trash" id="ntrsh">ごみ箱</button><button class="pill" data-tab="hint" id="nhint">ヒント</button><button class="pill" data-tab="settings" id="nst">設定</button><button class="pill" data-tab="license" id="nlic">ライセンス</button></div></div><div id="homeSlider"><div class="home-panel" id="p-list"><div id="list"></div></div><div class="home-panel" id="p-practice"><div id="trpane"></div></div><div class="home-panel" id="p-trash"><div id="trshpane"></div></div><div class="home-panel" id="p-hint"><div id="hintpane"></div></div><div class="home-panel" id="p-settings"><div id="stpane"></div></div><div class="home-panel" id="p-license"><div id="licpane"></div></div></div><div id="fabbg"></div><div id="fabwrap"><div id="fabmenu"><button class="fabi" id="fa4"><span>⚔</span>実戦の棋譜を追加</button><button class="fabi" id="fa3"><span>📁</span>ファイルから取り込み</button><button class="fabi" id="fa2"><span>📋</span>テキストから取り込み</button><button class="fabi" id="fa1"><span>＋</span>新規作成</button><button class="fabi" id="fa5"><span>🗂</span>新規フォルダ</button></div><button id="fab" aria-label="新規追加">＋</button></div></section>
 <section class="v" id="game"><div id="bw"><div class="hand" id="h0"></div><div id="bd"></div><div class="hand" id="h1"></div></div>
@@ -1034,7 +1034,7 @@ function line(n,d){const al=[];for(;n;n=n.ch.find(c=>!c.sg),d++){s+=d+' '+fm(n)+
 al.forEach(([a,d])=>{s+='\n変化：'+d+'手\n';line(a,d)})}
 line(g.root.ch.find(c=>!c.sg),1);return s}
 function show(v){view=v;['home','game','tree'].forEach(x=>$('#'+x).classList.toggle('on',x===v));$('#bk').style.display=v==='home'?'none':'';
-$('#mn').style.display=v==='tree'?'none':'';$('#ttl').textContent=v==='home'?'棋譜ラボ':v==='tree'?'分岐ツリー':g.title;if(v==='tree'&&TANIM()){TA={all:true,base:0};const tr=$('#tree');tr.classList.remove('tin');void tr.offsetWidth;tr.classList.add('tin');setTimeout(()=>tr.classList.remove('tin'),700)}render()}
+$('#mn').style.display=v==='tree'?'none':'';if($('#expb'))$('#expb').style.display=v==='game'?'':'none';$('#ttl').textContent=v==='home'?'棋譜ラボ':v==='tree'?'分岐ツリー':g.title;if(v==='tree'&&TANIM()){TA={all:true,base:0};const tr=$('#tree');tr.classList.remove('tin');void tr.offsetWidth;tr.classList.add('tin');setTimeout(()=>tr.classList.remove('tin'),700)}render()}
 function render(){histBtn();if(view==='home')rHome();else if(view==='game')rGame();else rTree()}
 function fmt(t){const d=new Date(t),p=n=>String(n).padStart(2,'0');return`${d.getFullYear()}/${p(d.getMonth()+1)}/${p(d.getDate())} ${p(d.getHours())}:${p(d.getMinutes())}`}
 let HF=null;
@@ -1056,7 +1056,7 @@ else if(fl.length){const gr=document.createElement('div');gr.className='fgrid';f
 const items=act.filter(o=>(o.fd||null)===HF);
 if(!items.length&&!fl.length&&!HF)L.innerHTML='<p style="padding:24px;color:var(--sub)">棋譜がありません。右下の「＋」から作成してください。</p>';
 else if(!items.length&&HF){const p=document.createElement('p');p.style.cssText='padding:24px;color:var(--sub);grid-column:1/-1';p.textContent='このフォルダは空です。棋譜の「⋮」から「フォルダへ移動」で追加できます。';L.append(p)}
-[...items].sort((a,b)=>b.t-a.t).forEach(o=>{const d=document.createElement('div');d.className='it';let nm=0;for(let q=o.root&&o.root.ch&&o.root.ch.find(x=>!x.sg);q;q=q.ch&&q.ch.find(x=>!x.sg))nm++;d.innerHTML=`<span class="bk"></span><div class="t"><b></b><small>${o.kind==='practice'?'【実戦・'+(o.me?'後手':'先手')+'】':''}${nm}手 ${fmt(o.t)}</small></div><button class="ib">⋮</button>`;
+[...items].sort((a,b)=>b.t-a.t).forEach(o=>{const d=document.createElement('div');d.className='it';let nm=0;for(let q=o.root&&o.root.ch&&o.root.ch.find(x=>!x.sg);q;q=q.ch&&q.ch.find(x=>!x.sg))nm++;const kcls=o.kind==='practice'?' k-pr':o.kind==='joseki'?' k-jo':'';const kbdg=o.kind==='practice'?'<span class="ktag pr">実戦'+(o.me!=null?'・'+(o.me?'後手':'先手'):'')+'</span>':o.kind==='joseki'?'<span class="ktag jo">定跡</span>':'';d.innerHTML=`<span class="bk${kcls}"></span><div class="t"><b></b><small>${kbdg}${nm}手 ${fmt(o.t)}</small></div><button class="ib">⋮</button>`;
 d.querySelector('b').textContent=o.title;d.querySelector('.bk').textContent=(o.title||'棋')[0];d.onclick=()=>openGame(o);d.querySelector('button').onclick=e=>{e.stopPropagation();g=o;gMenu(true)};bindLongPressPop(d);L.append(d)})}
 function sheet(items){const o=document.createElement('div');o.className='ov';const s=document.createElement('div');s.className='sh';
 items.forEach(([t,f,c])=>{const d=document.createElement('div');d.textContent=t;if(c)d.className=c;d.onclick=()=>{o.remove();f()};s.append(d)});o.append(s);o.onclick=e=>{if(e.target===o)o.remove()};document.body.append(o)}
@@ -1080,9 +1080,11 @@ function importText(t,title){t=t.replace(/^\ufeff/,'').trim();let root,ti=title,
 if(t[0]==='{'){const o=JSON.parse(t);if(o.format!=='kifu-note'||!o.root)throw new Error('形式が違います');root=o.root;meta={kind:o.kind,me:o.me};if(!ti||ti==='無題')ti=o.title||ti}else root=parseKif(t);
 const o=mkGame(ti||'無題',root);if(meta){if(meta.kind)o.kind=meta.kind;if(meta.me!=null)o.me=meta.me}openGame(o);save()}
 function importFile(){const i=document.createElement('input');i.type='file';i.accept='.kif,.kifu,.json,.txt';i.onchange=async()=>{const f=i.files[0];if(!f)return;try{importText(await f.text(),f.name.replace(/\.[^.]+$/,''))}catch(e){toast('取り込めません: '+e.message)}};i.click()}
-function gMenu(home){if(!g){sheet([['設定（書体・色・判定）',setDlg],['AI設定',aiDlg]]);return}sheet([['設定（書体・色・判定）',setDlg],['AI設定',aiDlg],['この棋譜で手順練習',()=>trSide(g)],['実戦の振り返り（ミス一覧）',()=>reviewDlg()],['研究棋譜に取り込む（初見の変化）',()=>mergePick(g)],['自分の手番を設定',()=>askMe()],['フォルダへ移動',()=>moveMenu(g)],['名前を変更',()=>dlg('名前を変更',g.title,0,t=>{g.title=t;save();if(!home)$('#ttl').textContent=t;render()})],
-['書き出し・コピー',exportMenu],
+function kindMenu(o){sheet([['「'+o.title+'」の区分',()=>{}],[(o.kind==='practice'?'✓ ':'')+'実戦',()=>{o.kind='practice';touch(o);toast('区分を「実戦」にしました');if(view==='home')rHome()}],[(o.kind==='joseki'?'✓ ':'')+'定跡',()=>{o.kind='joseki';touch(o);toast('区分を「定跡」にしました');if(view==='home')rHome()}],[(!o.kind?'✓ ':'')+'指定なし（通常）',()=>{delete o.kind;touch(o);toast('区分を解除しました');if(view==='home')rHome()}]])}
+function gMenu(home){if(!g){sheet([['設定（書体・色・判定）',setDlg],['AI設定',aiDlg]]);return}sheet([['設定（書体・色・判定）',setDlg],['AI設定',aiDlg],['この棋譜で手順練習',()=>trSide(g)],['実戦の振り返り（ミス一覧）',()=>reviewDlg()],['研究棋譜に取り込む（初見の変化）',()=>mergePick(g)],['自分の手番を設定',()=>askMe()],['区分を設定（実戦 / 定跡）',()=>kindMenu(g)],['フォルダへ移動',()=>moveMenu(g)],['名前を変更',()=>dlg('名前を変更',g.title,0,t=>{g.title=t;save();if(!home)$('#ttl').textContent=t;render()})],
+...(home?[['書き出し・コピー',exportMenu]]:[]),
 ['ごみ箱へ移動',()=>{const d=g;d.del=Date.now();g=null;touch(d);toast('ごみ箱へ移動しました（30日後に自動削除）');show('home')},'dg']])}
+if($('#expb'))$('#expb').onclick=()=>{if(g)exportMenu()};
 function fabClose(){$('#fabwrap')?.classList.remove('open');$('#fabbg')?.classList.remove('open')}
 $('#fab').onclick=()=>{const w=$('#fabwrap'),b=$('#fabbg');const on=!w.classList.contains('open');w.classList.toggle('open',on);b.classList.toggle('open',on)};
 $('#fabbg').onclick=fabClose;
@@ -1459,11 +1461,9 @@ function setHomeTab(t,smooth=true){
     const targetLeft=idx*slider.clientWidth;
     if(Math.abs(slider.scrollLeft-targetLeft)>4){
       clearTimeout(sliderScrollTimer);
-      if(smooth){
-        quickScrollTo(slider,targetLeft,130);
-      }else{
-        slider.scrollLeft=targetLeft;
-      }
+      isSliderScrolling=true;
+      slider.scrollLeft=targetLeft;
+      setTimeout(()=>{isSliderScrolling=false},40);
     }
   }
   if(t==='practice')renderPracticePane();
