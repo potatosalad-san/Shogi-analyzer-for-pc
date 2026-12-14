@@ -1,62 +1,99 @@
-/* Shogi Analyzer PC Custom Layout & Resize Controller */
+/* Shogi Analyzer PC Custom Layout, Resize & My Layout Manager */
 (function(){
   const KEY='kl_layout_v1';
+  const SAVED_KEY='kl_layouts_v1';
   const MQ=window.matchMedia('(min-width:820px) and (min-height:560px) and (orientation:landscape)');
-  const def=()=>({colBd:null,colMl:220,hBd:null,hAng:135,hCm:110,angDock:'rt',cmDock:'rt'});
+  const def=()=>({colBd:null,colMl:220,hBd:null,hAng:135,hCm:110,angDock:'rt',cmDock:'rt',hide:{ml:false,cm:false,ang:false,anr:false}});
   let cfg=def();
-  try{cfg=Object.assign(def(),JSON.parse(localStorage.getItem(KEY)||'{}'))}catch(e){}
-  const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(cfg))}catch(e){}};
+  try{
+    const d=JSON.parse(localStorage.getItem(KEY)||'{}');
+    cfg=Object.assign(def(),d);
+    cfg.hide=Object.assign({ml:false,cm:false,ang:false,anr:false},d.hide||{});
+  }catch(e){}
+  const saveCfg=()=>{try{localStorage.setItem(KEY,JSON.stringify(cfg))}catch(e){}};
+
+  const loadSaved=()=>{try{const a=JSON.parse(localStorage.getItem(SAVED_KEY)||'[]');return Array.isArray(a)?a.slice(0,3):[]}catch(e){return[]}};
+  const writeSaved=a=>{try{localStorage.setItem(SAVED_KEY,JSON.stringify(a.slice(0,3)))}catch(e){}};
+  let activeId='';
 
   const $=s=>document.querySelector(s);
-  const game=$('#game'),bw=$('#bw'),bd=$('#bd'),mid=$('#mid'),ml=$('#ml'),rt=$('#rt'),an=$('#an'),ang=$('#ang'),cm=$('#cm'),ctl=$('#ctl');
-  if(!game||!bw||!mid||!ml||!rt||!an||!ang||!cm)return;
+  const game=$('#game'),bw=$('#bw'),bd=$('#bd'),mid=$('#mid'),ml=$('#ml'),rt=$('#rt'),an=$('#an'),ang=$('#ang'),cm=$('#cm'),anr=$('#anr');
+  if(!game||!bw||!mid||!ml||!rt||!an||!ang||!cm||!anr)return;
 
-  // Create left-bottom dock (under board)
+  // Top My Layout bar inside #game
+  const bar=document.createElement('div');
+  bar.id='lp-bar';
+  bar.innerHTML=''
+    +'<span class="lp-blab">My Layout</span>'
+    +'<select id="lp-sel" title="レイアウトを選択"></select>'
+    +'<button type="button" class="ab sm" id="lp-save">このレイアウトを保存</button>'
+    +'<button type="button" class="ab sm" id="lp-rst">配置を戻す</button>'
+    +'<span id="lp-restore"></span>';
+  game.insertBefore(bar,game.firstChild);
+
+  // Left-bottom dock (under board)
   const dockBw=document.createElement('div');
   dockBw.id='dock-bw';
   dockBw.className='dock-zone';
   dockBw.dataset.dock='bw';
   game.appendChild(dockBw);
 
-  // Wrap #ang and #cm with draggable panel shells
-  function mkPanel(id,title,el,key){
+  // Panel headers (draggable + close button)
+  function mkPanel(id,title,el,key,canDrag){
     const w=document.createElement('div');
     w.className='lp-wrap';
     w.id=id;
     const h=document.createElement('div');
     h.className='lp-head';
-    h.draggable=true;
-    h.innerHTML='<span class="lp-grip">⠿</span><span class="lp-ttl">'+title+'</span><button type="button" class="lp-mv" title="盤面の下 / 右パネルを切替">⇄</button>';
+    if(canDrag)h.draggable=true;
+    h.innerHTML=(canDrag?'<span class="lp-grip">⠿</span>':'')
+      +'<span class="lp-ttl">'+title+'</span>'
+      +(canDrag?'<button type="button" class="lp-mv" title="盤面の下 / 右パネルを切替">⇄</button>':'')
+      +'<button type="button" class="lp-x" title="非表示にする">✕</button>';
     el.parentNode.insertBefore(w,el);
     w.appendChild(h);
     w.appendChild(el);
-    h.addEventListener('dragstart',e=>{
-      e.dataTransfer.setData('text/plain',key);
-      w.classList.add('dragging');
-      document.body.classList.add('lp-dragging');
-    });
-    h.addEventListener('dragend',()=>{
-      w.classList.remove('dragging');
-      document.body.classList.remove('lp-dragging');
-      document.querySelectorAll('.dock-over').forEach(x=>x.classList.remove('dock-over'));
-    });
-    h.querySelector('.lp-mv').onclick=()=>{
-      cfg[key+'Dock']=cfg[key+'Dock']==='bw'?'rt':'bw';
-      save();applyLayout();
+    if(canDrag){
+      h.addEventListener('dragstart',e=>{
+        e.dataTransfer.setData('text/plain',key);
+        w.classList.add('dragging');
+        document.body.classList.add('lp-dragging');
+      });
+      h.addEventListener('dragend',()=>{
+        w.classList.remove('dragging');
+        document.body.classList.remove('lp-dragging');
+        document.querySelectorAll('.dock-over').forEach(x=>x.classList.remove('dock-over'));
+      });
+      h.querySelector('.lp-mv').onclick=()=>{
+        cfg[key+'Dock']=cfg[key+'Dock']==='bw'?'rt':'bw';
+        saveCfg();applyLayout();
+      };
+    }
+    h.querySelector('.lp-x').onclick=()=>{
+      cfg.hide[key]=true;
+      saveCfg();applyLayout();
     };
     return w;
   }
-  const pAng=mkPanel('lp-ang','評価値グラフ',ang,'ang');
-  const pCm=mkPanel('lp-cm','コメント',cm,'cm');
 
-  // Drop zones: dockBw and rt
+  const pAng=mkPanel('lp-ang','評価値グラフ',ang,'ang',true);
+  const pCm=mkPanel('lp-cm','コメント',cm,'cm',true);
+  const pAnr=mkPanel('lp-anr','解析一覧',anr,'anr',false);
+
+  // Close header inside #ml (指し手)
+  const mlHead=document.createElement('div');
+  mlHead.className='lp-head lp-ml-head';
+  mlHead.innerHTML='<span class="lp-ttl">指し手</span><button type="button" class="lp-x" title="非表示にする">✕</button>';
+  mlHead.querySelector('.lp-x').onclick=()=>{cfg.hide.ml=true;saveCfg();applyLayout()};
+  ml.insertBefore(mlHead,ml.firstChild);
+
   function bindDrop(zone,name){
     zone.addEventListener('dragover',e=>{if(!MQ.matches)return;e.preventDefault();zone.classList.add('dock-over')});
     zone.addEventListener('dragleave',()=>zone.classList.remove('dock-over'));
     zone.addEventListener('drop',e=>{
       e.preventDefault();zone.classList.remove('dock-over');
       const k=e.dataTransfer.getData('text/plain');
-      if(k==='ang'||k==='cm'){cfg[k+'Dock']=name;save();applyLayout()}
+      if(k==='ang'||k==='cm'){cfg[k+'Dock']=name;saveCfg();applyLayout()}
     });
   }
   bindDrop(dockBw,'bw');
@@ -87,29 +124,110 @@
     if(w){bw.style.setProperty('--cs',((w-14)/9)+'px');if(typeof drawArrows==='function')drawArrows()}
   }
 
+  const PANEL_LABELS={ml:'指し手',cm:'コメント',ang:'評価値グラフ',anr:'解析一覧'};
+  function renderRestoreButtons(){
+    const box=$('#lp-restore');if(!box)return;
+    box.innerHTML='';
+    Object.keys(PANEL_LABELS).forEach(k=>{
+      if(cfg.hide[k]){
+        const b=document.createElement('button');
+        b.type='button';b.className='ab sm lp-add-btn';
+        b.textContent='＋ '+PANEL_LABELS[k];
+        b.onclick=()=>{cfg.hide[k]=false;saveCfg();applyLayout()};
+        box.appendChild(b);
+      }
+    });
+  }
+
+  function refreshSelect(){
+    const sel=$('#lp-sel');if(!sel)return;
+    const list=loadSaved();
+    sel.innerHTML='<option value="">標準レイアウト</option>'
+      +list.map(x=>'<option value="'+x.id+'"'+(x.id===activeId?' selected':'')+'>'+x.name.replace(/</g,'&lt;')+'</option>').join('');
+  }
+
+  function saveCurrentAsLayout(customName){
+    const list=loadSaved();
+    if(list.length>=3){
+      if(typeof toast==='function')toast('My Layoutは最大3つまで登録できます（設定から削除できます）');
+      else alert('My Layoutは最大3つまで登録できます');
+      return false;
+    }
+    let name=(customName||'').trim();
+    if(!name)name='レイアウト'+(list.length+1);
+    const item={id:'ly'+Date.now(),name,cfg:JSON.parse(JSON.stringify(cfg))};
+    list.push(item);
+    writeSaved(list);
+    activeId=item.id;
+    refreshSelect();
+    renderSettingsSection();
+    if(typeof toast==='function')toast('「'+name+'」を保存しました');
+    return true;
+  }
+
   function applyLayout(){
     if(!MQ.matches){
       if(pAng.parentNode!==an)an.insertBefore(pAng,an.firstChild);
       if(pCm.parentNode!==rt)rt.insertBefore(pCm,an);
       dockBw.classList.remove('has-items');
+      [ml,pCm,pAng,pAnr,hCol2].forEach(el=>el.classList.remove('lp-hidden'));
       return;
     }
     // Dock placement
     if(cfg.angDock==='bw'){dockBw.appendChild(pAng)}else{an.insertBefore(pAng,an.firstChild)}
     if(cfg.cmDock==='bw'){dockBw.appendChild(pCm)}else{rt.insertBefore(pCm,an)}
-    dockBw.classList.toggle('has-items',dockBw.children.length>0);
 
-    // Apply CSS custom properties
+    // Hide/show panels
+    ml.classList.toggle('lp-hidden',!!cfg.hide.ml);
+    hCol2.classList.toggle('lp-hidden',!!cfg.hide.ml);
+    pCm.classList.toggle('lp-hidden',!!cfg.hide.cm);
+    pAng.classList.toggle('lp-hidden',!!cfg.hide.ang);
+    pAnr.classList.toggle('lp-hidden',!!cfg.hide.anr);
+
+    const visibleInDock=[...dockBw.children].some(c=>!c.classList.contains('lp-hidden'));
+    dockBw.classList.toggle('has-items',visibleInDock);
+
+    // CSS variables
     if(cfg.colBd)game.style.setProperty('--col-bd',cfg.colBd+'px');else game.style.removeProperty('--col-bd');
     if(cfg.colMl)game.style.setProperty('--col-ml',cfg.colMl+'px');else game.style.removeProperty('--col-ml');
     if(cfg.hBd)game.style.setProperty('--h-bd',cfg.hBd+'px');else game.style.removeProperty('--h-bd');
     if(cfg.hAng)game.style.setProperty('--h-ang',cfg.hAng+'px');else game.style.removeProperty('--h-ang');
     if(cfg.hCm)game.style.setProperty('--h-cm',cfg.hCm+'px');else game.style.removeProperty('--h-cm');
+
+    renderRestoreButtons();
+    refreshSelect();
     requestAnimationFrame(syncBoard);
   }
 
+  // Top bar events
+  $('#lp-sel').onchange=e=>{
+    const id=e.target.value;
+    activeId=id;
+    if(!id){cfg=def()}
+    else{
+      const found=loadSaved().find(x=>x.id===id);
+      if(found){
+        cfg=Object.assign(def(),JSON.parse(JSON.stringify(found.cfg)));
+        cfg.hide=Object.assign({ml:false,cm:false,ang:false,anr:false},found.cfg.hide||{});
+      }
+    }
+    saveCfg();applyLayout();
+  };
+  $('#lp-rst').onclick=()=>{activeId='';cfg=def();saveCfg();applyLayout()};
+  $('#lp-save').onclick=()=>{
+    const list=loadSaved();
+    if(list.length>=3){
+      if(typeof toast==='function')toast('My Layoutは最大3つまでです（設定タブから削除できます）');
+      return;
+    }
+    const defName='レイアウト'+(list.length+1);
+    const n=prompt('レイアウト名を入力してください（空欄で「'+defName+'」）','');
+    if(n===null)return;
+    saveCurrentAsLayout(n);
+  };
+
   function bindDrag(handle,axis,getStart,onMove,onReset){
-    handle.addEventListener('dblclick',()=>{onReset();save();applyLayout()});
+    handle.addEventListener('dblclick',()=>{onReset();saveCfg();applyLayout()});
     handle.addEventListener('pointerdown',e=>{
       if(!MQ.matches)return;
       e.preventDefault();
@@ -127,7 +245,7 @@
         handle.removeEventListener('pointermove',move);
         handle.removeEventListener('pointerup',up);
         handle.removeEventListener('pointercancel',up);
-        save();
+        saveCfg();
       };
       handle.addEventListener('pointermove',move);
       handle.addEventListener('pointerup',up);
@@ -135,20 +253,62 @@
     });
   }
 
-  bindDrag(hCol1,'x',()=>bw.getBoundingClientRect().width,v=>{cfg.colBd=Math.max(280,Math.min(window.innerWidth-420,Math.round(v)))},()=>{cfg.colBd=null});
+  bindDrag(hCol1,'x',()=>bw.getBoundingClientRect().width,v=>{cfg.colBd=Math.max(280,Math.min(window.innerWidth-360,Math.round(v)))},()=>{cfg.colBd=null});
   bindDrag(hCol2,'x',()=>ml.getBoundingClientRect().width,v=>{cfg.colMl=Math.max(140,Math.min(420,Math.round(v)))},()=>{cfg.colMl=220});
   bindDrag(hBd,'y',()=>bd.getBoundingClientRect().height,v=>{cfg.hBd=Math.max(220,Math.min(window.innerHeight-180,Math.round(v)))},()=>{cfg.hBd=null});
   bindDrag(hAng,'y',()=>pAng.getBoundingClientRect().height,v=>{cfg.hAng=Math.max(70,Math.min(420,Math.round(v)))},()=>{cfg.hAng=135});
   bindDrag(hCm,'y',()=>pCm.getBoundingClientRect().height,v=>{cfg.hCm=Math.max(60,Math.min(420,Math.round(v)))},()=>{cfg.hCm=110});
 
-  // Reset button in #ctl
-  if(ctl&&!$('#lprst')){
-    const b=document.createElement('button');
-    b.id='lprst';b.type='button';b.title='レイアウトを初期状態に戻す';
-    b.style.cssText='font-size:12px;font-weight:700;flex:0 0 auto;padding:0 10px';
-    b.textContent='配置戻す';
-    b.onclick=()=>{cfg=def();save();applyLayout()};
-    ctl.appendChild(b);
+  // Inject "My Layout" card into Settings pane (#stpane)
+  function renderSettingsSection(){
+    const st=$('#stpane');if(!st||!st.children.length)return;
+    let card=$('#mylayout-card');
+    if(!card){card=document.createElement('div');card.id='mylayout-card';card.className='st-card';st.insertBefore(card,st.firstChild)}
+    const list=loadSaved();
+    card.innerHTML='<div class="st-card-t">My Layout（PC横画面レイアウト・最大3件）</div>'
+      +'<div class="ml-grid">'
+      +'<label>グラフの位置 <select id="ml-angd"><option value="rt"'+(cfg.angDock==='rt'?' selected':'')+'>右パネル</option><option value="bw"'+(cfg.angDock==='bw'?' selected':'')+'>盤面の下</option></select></label>'
+      +'<label>コメントの位置 <select id="ml-cmd"><option value="rt"'+(cfg.cmDock==='rt'?' selected':'')+'>右パネル</option><option value="bw"'+(cfg.cmDock==='bw'?' selected':'')+'>盤面の下</option></select></label>'
+      +'<label>指し手を表示 <input type="checkbox" id="ml-vml"'+(!cfg.hide.ml?' checked':'')+'></label>'
+      +'<label>コメントを表示 <input type="checkbox" id="ml-vcm"'+(!cfg.hide.cm?' checked':'')+'></label>'
+      +'<label>グラフを表示 <input type="checkbox" id="ml-vang"'+(!cfg.hide.ang?' checked':'')+'></label>'
+      +'<label>解析一覧を表示 <input type="checkbox" id="ml-vanr"'+(!cfg.hide.anr?' checked':'')+'></label>'
+      +'</div>'
+      +'<div class="ml-save-row"><input id="ml-name" type="text" placeholder="レイアウト名（空欄でレイアウト'+(list.length+1)+'）"><button type="button" class="ab sm btn-start" id="ml-decide">決定（保存）</button></div>'
+      +'<div class="ml-list">'+(list.length?list.map(x=>'<div class="ml-item"><span>'+x.name.replace(/</g,'&lt;')+'</span><div class="tr-btns"><button type="button" class="ab sm" data-ml-use="'+x.id+'">適用</button><button type="button" class="ab sm btn-stop" data-ml-del="'+x.id+'">削除</button></div></div>').join(''):'<div style="font-size:12px;color:var(--sub)">登録されたMy Layoutはありません（最大3つまで保存できます）</div>')+'</div>';
+
+    card.querySelector('#ml-decide').onclick=()=>{
+      cfg.angDock=card.querySelector('#ml-angd').value;
+      cfg.cmDock=card.querySelector('#ml-cmd').value;
+      cfg.hide.ml=!card.querySelector('#ml-vml').checked;
+      cfg.hide.cm=!card.querySelector('#ml-vcm').checked;
+      cfg.hide.ang=!card.querySelector('#ml-vang').checked;
+      cfg.hide.anr=!card.querySelector('#ml-vanr').checked;
+      saveCfg();applyLayout();
+      saveCurrentAsLayout(card.querySelector('#ml-name').value);
+    };
+    card.querySelectorAll('[data-ml-use]').forEach(b=>b.onclick=()=>{
+      const found=loadSaved().find(x=>x.id===b.dataset.mlUse);
+      if(found){
+        activeId=found.id;
+        cfg=Object.assign(def(),JSON.parse(JSON.stringify(found.cfg)));
+        cfg.hide=Object.assign({ml:false,cm:false,ang:false,anr:false},found.cfg.hide||{});
+        saveCfg();applyLayout();renderSettingsSection();
+        if(typeof toast==='function')toast('「'+found.name+'」を適用しました');
+      }
+    });
+    card.querySelectorAll('[data-ml-del]').forEach(b=>b.onclick=()=>{
+      const next=loadSaved().filter(x=>x.id!==b.dataset.mlDel);
+      writeSaved(next);
+      if(activeId===b.dataset.mlDel)activeId='';
+      refreshSelect();renderSettingsSection();
+    });
+  }
+
+  // Observe #stpane render
+  const stEl=$('#stpane');
+  if(stEl){
+    new MutationObserver(()=>{if(!$('#mylayout-card'))renderSettingsSection()}).observe(stEl,{childList:true});
   }
 
   MQ.addEventListener('change',applyLayout);
