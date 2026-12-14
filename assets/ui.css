@@ -282,3 +282,36 @@
 #fabwrap.open .fabi:nth-child(1){transition-delay:.10s}
 #fab{width:58px!important;height:58px!important;padding:0!important;border-radius:20px!important;border:1px solid rgba(255,255,255,0.5)!important;background:linear-gradient(145deg,#2196f3,#1565c0)!important;color:#fff!important;font-size:28px!important;font-weight:400!important;line-height:1!important;display:flex!important;align-items:center!important;justify-content:center!important;box-shadow:0 8px 24px rgba(21,101,192,0.42)!important;cursor:pointer;transition:transform .22s cubic-bezier(.22,1.28,.36,1),background .2s ease,border-radius .2s ease}
 #fabwrap.open #fab{border-radius:50%!important;background:#374151!important;transform:rotate(45deg);box-shadow:0 6px 18px rgba(0,0,0,0.3)!important}
+/* 実戦・定跡の駒アイコン色分けとバッジ */
+.it .bk.k-pr{
+  background:linear-gradient(135deg,rgba(239,83,80,0.24),rgba(216,67,21,0.16));
+  color:#d84315;
+}
+.it .bk.k-jo{
+  background:linear-gradient(135deg,rgba(46,160,67,0.24),rgba(27,138,75,0.16));
+  color:#1b8a4b;
+}
+@media(prefers-color-scheme:dark){
+  :root:not([data-theme="light"]) .it .bk.k-pr{color:#ff8a65}
+  :root:not([data-theme="light"]) .it .bk.k-jo{color:#66bb6a}
+}
+:root[data-theme="dark"] .it .bk.k-pr{color:#ff8a65}
+:root[data-theme="dark"] .it .bk.k-jo{color:#66bb6a}
+.ktag{
+  display:inline-block;
+  font-size:10.5px;
+  font-weight:700;
+  line-height:1.2;
+  padding:2px 7px;
+  border-radius:999px;
+  margin-right:6px;
+  vertical-align:1px;
+}
+.ktag.pr{background:rgba(229,57,53,0.14);color:#c62828}
+.ktag.jo{background:rgba(46,160,67,0.14);color:#1b8a4b}
+@media(prefers-color-scheme:dark){
+  :root:not([data-theme="light"]) .ktag.pr{background:rgba(239,83,80,0.24);color:#ff8a65}
+  :root:not([data-theme="light"]) .ktag.jo{background:rgba(67,160,71,0.24);color:#81c784}
+}
+:root[data-theme="dark"] .ktag.pr{background:rgba(239,83,80,0.24);color:#ff8a65}
+:root[data-theme="dark"] .ktag.jo{background:rgba(67,160,71,0.24);color:#81c784}
