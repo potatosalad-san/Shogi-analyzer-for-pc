@@ -120,8 +120,12 @@
 
   function syncBoard(){
     if(!bd)return;
-    const w=bd.clientWidth;
-    if(w){bw.style.setProperty('--cs',((w-14)/9)+'px');if(typeof drawArrows==='function')drawArrows()}
+    const cell=bd.querySelector('.c');
+    const cw=cell&&cell.clientWidth?cell.clientWidth:(bd.clientWidth?(bd.clientWidth-15)/9:0);
+    if(cw>10){
+      bw.style.setProperty('--cs',cw.toFixed(1)+'px');
+      if(typeof drawArrows==='function')drawArrows();
+    }
   }
 
   const PANEL_LABELS={ml:'指し手',cm:'コメント',ang:'評価値グラフ',anr:'解析一覧'};
@@ -196,7 +200,7 @@
 
     renderRestoreButtons();
     refreshSelect();
-    requestAnimationFrame(syncBoard);
+    requestAnimationFrame(()=>requestAnimationFrame(syncBoard));
   }
 
   // Top bar events
@@ -310,6 +314,10 @@
   if(stEl){
     new MutationObserver(()=>{if(!$('#mylayout-card'))renderSettingsSection()}).observe(stEl,{childList:true});
   }
+
+  // Observe #game visibility & #bd resize so hand pieces always match board pieces
+  new MutationObserver(()=>{if(game.classList.contains('on'))requestAnimationFrame(()=>requestAnimationFrame(syncBoard))}).observe(game,{attributes:true,attributeFilter:['class']});
+  if(typeof ResizeObserver!=='undefined'){new ResizeObserver(()=>syncBoard()).observe(bd)}
 
   MQ.addEventListener('change',applyLayout);
   window.addEventListener('resize',()=>requestAnimationFrame(syncBoard));
