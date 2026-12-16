@@ -319,6 +319,61 @@
   new MutationObserver(()=>{if(game.classList.contains('on'))requestAnimationFrame(()=>requestAnimationFrame(syncBoard))}).observe(game,{attributes:true,attributeFilter:['class']});
   if(typeof ResizeObserver!=='undefined'){new ResizeObserver(()=>syncBoard()).observe(bd)}
 
+  // ===== 「AI設定」→「エンジン設定」へ名称変更し、ヘッダーバーへボタンを移動 =====
+  (function(){
+    const OLD='AI設定',NEW='エンジン設定';
+    function fixText(){
+      const w=document.createTreeWalker(document.body,NodeFilter.SHOW_TEXT,{acceptNode:n=>{
+        const p=n.parentNode;
+        if(!p||/^(SCRIPT|STYLE|TEXTAREA)$/.test(p.nodeName))return NodeFilter.FILTER_REJECT;
+        return n.nodeValue.indexOf(OLD)>=0?NodeFilter.FILTER_ACCEPT:NodeFilter.FILTER_REJECT;
+      }});
+      const hit=[];
+      while(w.nextNode())hit.push(w.currentNode);
+      hit.forEach(n=>{n.nodeValue=n.nodeValue.split(' / '+OLD).join('').split(OLD).join(NEW)});
+      const a=document.getElementById('aib');
+      if(a&&a.style.display!=='none')a.style.display='none';
+    }
+    let pending=false;
+    function schedule(){
+      if(pending)return;
+      pending=true;
+      requestAnimationFrame(()=>{pending=false;fixText()});
+    }
+
+    const hd=document.querySelector('header');
+    if(hd&&!document.getElementById('lp-eng')){
+      const b=document.createElement('button');
+      b.type='button';
+      b.className='ib';
+      b.id='lp-eng';
+      b.textContent=NEW;
+      b.style.cssText='width:auto;padding:0 12px;height:34px;font-size:12px;font-weight:600;white-space:nowrap';
+      b.onclick=()=>{
+        const a=document.getElementById('aib');
+        if(a){a.click();return}
+        const m=document.getElementById('mn');
+        if(!m)return;
+        m.click();
+        setTimeout(()=>{
+          const it=[...document.querySelectorAll('.ov .sh div')].find(d=>!d.children.length&&(d.textContent.trim()===NEW||d.textContent.trim()===OLD));
+          if(it){it.click()}
+          else{
+            const ov=document.querySelector('.ov');
+            if(ov)ov.remove();
+            if(typeof toast==='function')toast('エンジン設定を開けませんでした');
+          }
+        },60);
+      };
+      const before=document.getElementById('cs');
+      const ref=(before&&before.parentNode===hd)?before:document.getElementById('mn');
+      if(ref&&ref.parentNode===hd)hd.insertBefore(b,ref);else hd.appendChild(b);
+    }
+
+    new MutationObserver(schedule).observe(document.body,{childList:true,subtree:true,characterData:true});
+    fixText();
+  })();
+
   MQ.addEventListener('change',applyLayout);
   window.addEventListener('resize',()=>requestAnimationFrame(syncBoard));
   applyLayout();
