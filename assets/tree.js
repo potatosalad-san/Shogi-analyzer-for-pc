@@ -5,6 +5,7 @@
   let compact=true;
   try{compact=localStorage.getItem(CKEY)!=='0'}catch(e){}
   const FO=new WeakSet(),BO=new WeakSet();
+  const sym=()=>{try{return JSON.parse(localStorage.getItem('kl_disp')||'{}').evmark==='sym'}catch(e){return false}};
 
   function newTree(ks){
     const TAL=TA;TA=null;
@@ -93,7 +94,16 @@
       if(TAL&&(TAL.all||TAL.set.has(o.n))){b.classList.add('grow');b.style.animationDelay=Math.max(0,(o.d-TAL.base)*35)+'ms'}
       b.textContent=o.d+'.'+o.n.lab;
       {const jd=judgeOf(o.n);if(jd&&jd.kind){const e=document.createElement('em');e.className='jb '+jd.kind;e.textContent=JL[jd.kind];b.append(e)}if(o.n.nw){const e=document.createElement('em');e.className='jb nw';e.textContent='初見';b.append(e)}}
-      {const ev=nodeEv(o.n);if(EVC.on&&ev!=null){const dt=document.createElement('b');dt.className='dot';dt.style.cssText='background:'+evColor(ev)+';position:absolute;left:3px;top:3px;margin-top:0';b.append(dt)}}
+      {const ev=nodeEv(o.n);if(EVC.on&&ev!=null){
+        const dt=document.createElement('b');
+        dt.className='dot';
+        dt.style.cssText='background:'+evColor(ev)+';position:absolute;left:3px;top:3px;margin-top:0';
+        if(sym()){
+          dt.textContent=ev>200?'+':ev<-200?'\u2212':'=';
+          dt.style.cssText+=';width:14px;height:14px;left:2px;top:2px;border-radius:50%;display:flex;align-items:center;justify-content:center;color:#fff;font-size:11px;font-weight:700;line-height:1;font-style:normal;text-shadow:0 0 2px rgba(0,0,0,.6)';
+        }
+        b.append(dt);
+      }}
       {const nb=o.n.ch.filter(c=>!keep||keep.has(c)).length,cl=COLS.has(o.n);
         if(nb>1||cl){
           const tg=document.createElement('span');
