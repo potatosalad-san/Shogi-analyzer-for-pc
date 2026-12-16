@@ -38,31 +38,60 @@
   dockBw.dataset.dock='bw';
   game.appendChild(dockBw);
 
-  // Panel headers (draggable + close button)
+  // Panel headers (header bar is draggable via pointer events + close button)
+  let hCol1=null;
   function mkPanel(id,title,el,key,canDrag){
     const w=document.createElement('div');
     w.className='lp-wrap';
     w.id=id;
     const h=document.createElement('div');
     h.className='lp-head';
-    if(canDrag)h.draggable=true;
-    h.innerHTML=(canDrag?'<span class="lp-grip">⠿</span>':'')
-      +'<span class="lp-ttl">'+title+'</span>'
+    if(canDrag)h.title='見出しをドラッグして移動（盤面の下 / 右パネル）';
+    h.innerHTML='<span class="lp-ttl">'+title+'</span>'
       +(canDrag?'<button type="button" class="lp-mv" title="盤面の下 / 右パネルを切替">⇄</button>':'')
       +'<button type="button" class="lp-x" title="非表示にする">✕</button>';
     el.parentNode.insertBefore(w,el);
     w.appendChild(h);
     w.appendChild(el);
     if(canDrag){
-      h.addEventListener('dragstart',e=>{
-        e.dataTransfer.setData('text/plain',key);
-        w.classList.add('dragging');
-        document.body.classList.add('lp-dragging');
-      });
-      h.addEventListener('dragend',()=>{
-        w.classList.remove('dragging');
-        document.body.classList.remove('lp-dragging');
-        document.querySelectorAll('.dock-over').forEach(x=>x.classList.remove('dock-over'));
+      h.style.touchAction='none';
+      h.addEventListener('pointerdown',e=>{
+        if(!MQ.matches||e.target.closest('button'))return;
+        const sx=e.clientX,sy=e.clientY;
+        let on=false;
+        try{h.setPointerCapture(e.pointerId)}catch(x){}
+        const zoneAt=x=>{
+          const edge=hCol1?hCol1.getBoundingClientRect().right:game.getBoundingClientRect().left+game.getBoundingClientRect().width*0.4;
+          return x<edge?'bw':'rt';
+        };
+        const mark=z=>{
+          dockBw.classList.toggle('dock-over',z==='bw');
+          rt.classList.toggle('dock-over',z==='rt');
+        };
+        const move=ev=>{
+          if(!on){
+            if(Math.abs(ev.clientX-sx)+Math.abs(ev.clientY-sy)<8)return;
+            on=true;
+            w.style.opacity='.55';
+            document.body.classList.add('lp-dragging');
+          }
+          mark(zoneAt(ev.clientX));
+        };
+        const end=ev=>{
+          h.removeEventListener('pointermove',move);
+          h.removeEventListener('pointerup',end);
+          h.removeEventListener('pointercancel',end);
+          if(on){
+            const z=ev.type==='pointercancel'?cfg[key+'Dock']:zoneAt(ev.clientX);
+            w.style.opacity='';
+            document.body.classList.remove('lp-dragging');
+            mark(null);
+            if(cfg[key+'Dock']!==z){cfg[key+'Dock']=z;saveCfg();applyLayout()}
+          }
+        };
+        h.addEventListener('pointermove',move);
+        h.addEventListener('pointerup',end);
+        h.addEventListener('pointercancel',end);
       });
       h.querySelector('.lp-mv').onclick=()=>{
         cfg[key+'Dock']=cfg[key+'Dock']==='bw'?'rt':'bw';
@@ -87,18 +116,6 @@
   mlHead.querySelector('.lp-x').onclick=()=>{cfg.hide.ml=true;saveCfg();applyLayout()};
   ml.insertBefore(mlHead,ml.firstChild);
 
-  function bindDrop(zone,name){
-    zone.addEventListener('dragover',e=>{if(!MQ.matches)return;e.preventDefault();zone.classList.add('dock-over')});
-    zone.addEventListener('dragleave',()=>zone.classList.remove('dock-over'));
-    zone.addEventListener('drop',e=>{
-      e.preventDefault();zone.classList.remove('dock-over');
-      const k=e.dataTransfer.getData('text/plain');
-      if(k==='ang'||k==='cm'){cfg[k+'Dock']=name;saveCfg();applyLayout()}
-    });
-  }
-  bindDrop(dockBw,'bw');
-  bindDrop(rt,'rt');
-
   // Resize handles
   function mkHandle(cls,title){
     const d=document.createElement('div');
@@ -106,7 +123,7 @@
     d.title=title+'（ダブルクリックで初期化）';
     return d;
   }
-  const hCol1=mkHandle('rsz-v rsz-col1','盤面エリアの幅を調節');
+  hCol1=mkHandle('rsz-v rsz-col1','盤面エリアの幅を調節');
   const hCol2=mkHandle('rsz-v rsz-col2','指し手リストの幅を調節');
   const hBd=mkHandle('rsz-h rsz-bd','盤面の高さを調節');
   const hAng=mkHandle('rsz-h rsz-ang','グラフの高さを調節');
