@@ -1,5 +1,11 @@
 /* UI tweaks: My Layout controls moved to settings, duplicate comment tab removed, single engine entry point */
 (function(){
+  try{
+    if(typeof sg==='undefined'&&typeof sgRoot==='function'){
+      Object.defineProperty(window,'sg',{configurable:true,get:function(){try{return sgRoot()}catch(e){return null}}});
+    }
+  }catch(e){}
+
   const st=document.createElement('style');
   st.textContent='#lp-bar .lp-blab,#lp-sel,#lp-save,#lp-rst,#stai{display:none!important}'
     +'#lp-bar:not(:has(.lp-add-btn)){display:none!important}'
