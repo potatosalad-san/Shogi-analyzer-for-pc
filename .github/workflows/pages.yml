@@ -34,7 +34,7 @@ jobs:
           [ -f licenses.json ] && cp licenses.json dist/ || true
           [ -d licenses ] && cp -r licenses dist/ || true
           sed -i "s|__FIREBASE_API_KEY__|${FB_API_KEY}|g; s|__FIREBASE_AUTH_DOMAIN__|${FB_AUTH_DOMAIN}|g; s|__FIREBASE_PROJECT_ID__|${FB_PROJECT_ID}|g; s|__FIREBASE_APP_ID__|${FB_APP_ID}|g; s|__GOOGLE_CLIENT_ID__|${G_CLIENT_ID}|g" dist/index.html
-          sed -i 's|</body></html>|<script src="assets/tree.js" defer></script><script src="assets/tweaks.js" defer></script><script src="assets/hint.js" defer></script><script src="assets/display.js" defer></script><script src="assets/icons.js" defer></script><script src="assets/settings.js" defer></script></body></html>|' dist/index.html
+          sed -i 's|</body></html>|<script src="assets/tree.js" defer></script><script src="assets/tweaks.js" defer></script><script src="assets/hint.js" defer></script><script src="assets/display.js" defer></script><script src="assets/icons.js" defer></script><script src="assets/settings.js" defer></script><script src="assets/graph.js" defer></script></body></html>|' dist/index.html
           sed -i 's|</head>|<meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="棋譜ラボ"><meta name="apple-mobile-web-app-status-bar-style" content="default"><meta name="theme-color" content="#eef4f6" media="(prefers-color-scheme: light)"><meta name="theme-color" content="#0c1419" media="(prefers-color-scheme: dark)"></head>|' dist/index.html
       - name: Self-host Google Fonts
         run: sh scripts/localize-fonts.sh dist
