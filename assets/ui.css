@@ -329,11 +329,9 @@
 #lp-bar,.lp-head,.rsz,#dock-bw{display:none}
 .lp-hidden{display:none!important}
 @media(min-width:820px) and (min-height:560px) and (orientation:landscape){
-  /* 持ち駒が空の側は幅を詰め、持ち駒があるときだけ広げる */
-  #bw{--hw:4px;padding:8px 6px}
-  #bw:has(.hp){--hw:46px}
-  #bw .hand{width:4px!important;padding-top:14px;gap:2px!important}
-  #bw .hand:has(.hp){width:min(46px, calc(var(--cs) * 0.92))!important}
+  /* 持ち駒の有無にかかわらず、左右に持ち駒1列分の幅を常に確保（盤面が動かないように） */
+  #bw{--hw:42px;padding:8px 6px}
+  #bw .hand{width:var(--hw)!important;padding-top:14px;gap:2px!important}
   #bw .hp .pc{
     width:min(34px, calc(var(--cs) * 0.68))!important;
     height:min(38px, calc(var(--cs) * 0.76))!important;
