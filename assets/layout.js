@@ -1,5 +1,29 @@
 /* Shogi Analyzer PC Custom Layout, Resize & My Layout Manager */
 (function(){
+  // index.html's rAnr() uses an undeclared variable `sg` and has no suggestion card.
+  // Neutralize `sg` and render the accept/discard card here.
+  try{
+    if(typeof sg==='undefined'&&typeof rAnr==='function'&&typeof sgRoot==='function'){
+      Object.defineProperty(window,'sg',{configurable:true,get:function(){return null}});
+      const origAnr=rAnr;
+      window.rAnr=function(){
+        const r=origAnr.apply(this,arguments);
+        try{
+          const e=document.getElementById('anr'),root=sgRoot();
+          if(e&&root&&!e.querySelector('#sg1')){
+            const d=document.createElement('div');
+            d.className='card sgc';
+            d.innerHTML='<b>解析の提案</b>：エンジンの読み筋を緑の分岐として追加しています。<div style="margin-top:6px"><button class="ab" id="sg1">採用</button><button class="ab" id="sg2">破棄</button></div>';
+            e.insertBefore(d,e.firstChild);
+            d.querySelector('#sg1').onclick=()=>sgAccept(root);
+            d.querySelector('#sg2').onclick=()=>sgDrop(root);
+          }
+        }catch(x){}
+        return r;
+      };
+    }
+  }catch(x){}
+
   const KEY='kl_layout_v1';
   const SAVED_KEY='kl_layouts_v1';
   const MQ=window.matchMedia('(min-width:820px) and (min-height:560px) and (orientation:landscape)');
