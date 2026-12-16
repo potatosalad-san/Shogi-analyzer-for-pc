@@ -3,7 +3,7 @@
   const KEY='kl_layout_v1';
   const SAVED_KEY='kl_layouts_v1';
   const MQ=window.matchMedia('(min-width:820px) and (min-height:560px) and (orientation:landscape)');
-  const def=()=>({colBd:null,colMl:220,hBd:null,hAng:135,hCm:110,angDock:'rt',cmDock:'rt',hide:{ml:false,cm:false,ang:false,anr:false}});
+  const def=()=>({colBd:null,colMl:220,hBd:null,hAng:135,hCm:110,angDock:'rt',cmDock:'rt',bdSide:'left',hide:{ml:false,cm:false,ang:false,anr:false}});
   let cfg=def();
   try{
     const d=JSON.parse(localStorage.getItem(KEY)||'{}');
@@ -19,6 +19,14 @@
   const $=s=>document.querySelector(s);
   const game=$('#game'),bw=$('#bw'),bd=$('#bd'),mid=$('#mid'),ml=$('#ml'),rt=$('#rt'),an=$('#an'),ang=$('#ang'),cm=$('#cm'),anr=$('#anr');
   if(!game||!bw||!mid||!ml||!rt||!an||!ang||!cm||!anr)return;
+
+  // Board on the right side (PC landscape grid mirrored)
+  const sideCss=document.createElement('style');
+  sideCss.textContent='@media(min-width:820px) and (min-height:560px) and (orientation:landscape){'
+    +'#game.on.bd-right{grid-template-columns:minmax(0,1fr) 10px var(--col-bd,clamp(400px,46vw,620px));grid-template-areas:"bar bar bar" "mid rsz1 bw" "mid rsz1 dock" "mid rsz1 ctl" "mid rsz1 fill"}'
+    +'#game.am.bd-right{grid-template-columns:minmax(0,1fr) 10px var(--col-bd,clamp(380px,42vw,600px))}'
+    +'}';
+  document.head.appendChild(sideCss);
 
   // Top My Layout bar inside #game
   const bar=document.createElement('div');
@@ -61,7 +69,12 @@
         let on=false;
         try{h.setPointerCapture(e.pointerId)}catch(x){}
         const zoneAt=x=>{
-          const edge=hCol1?hCol1.getBoundingClientRect().right:game.getBoundingClientRect().left+game.getBoundingClientRect().width*0.4;
+          const gr=game.getBoundingClientRect();
+          if(cfg.bdSide==='right'){
+            const edge=hCol1?hCol1.getBoundingClientRect().left:gr.left+gr.width*0.6;
+            return x>edge?'bw':'rt';
+          }
+          const edge=hCol1?hCol1.getBoundingClientRect().right:gr.left+gr.width*0.4;
           return x<edge?'bw':'rt';
         };
         const mark=z=>{
@@ -188,12 +201,14 @@
 
   function applyLayout(){
     if(!MQ.matches){
+      game.classList.remove('bd-right');
       if(pAng.parentNode!==an)an.insertBefore(pAng,an.firstChild);
       if(pCm.parentNode!==rt)rt.insertBefore(pCm,an);
       dockBw.classList.remove('has-items');
       [ml,pCm,pAng,pAnr,hCol2].forEach(el=>el.classList.remove('lp-hidden'));
       return;
     }
+    game.classList.toggle('bd-right',cfg.bdSide==='right');
     // Dock placement
     if(cfg.angDock==='bw'){dockBw.appendChild(pAng)}else{an.insertBefore(pAng,an.firstChild)}
     if(cfg.cmDock==='bw'){dockBw.appendChild(pCm)}else{rt.insertBefore(pCm,an)}
@@ -274,7 +289,8 @@
     });
   }
 
-  bindDrag(hCol1,'x',()=>bw.getBoundingClientRect().width,v=>{cfg.colBd=Math.max(280,Math.min(window.innerWidth-360,Math.round(v)))},()=>{cfg.colBd=null});
+  let c1w=0;
+  bindDrag(hCol1,'x',()=>{c1w=bw.getBoundingClientRect().width;return c1w},v=>{const w=cfg.bdSide==='right'?2*c1w-v:v;cfg.colBd=Math.max(280,Math.min(window.innerWidth-360,Math.round(w)))},()=>{cfg.colBd=null});
   bindDrag(hCol2,'x',()=>ml.getBoundingClientRect().width,v=>{cfg.colMl=Math.max(140,Math.min(420,Math.round(v)))},()=>{cfg.colMl=220});
   bindDrag(hBd,'y',()=>bd.getBoundingClientRect().height,v=>{cfg.hBd=Math.max(220,Math.min(window.innerHeight-180,Math.round(v)))},()=>{cfg.hBd=null});
   bindDrag(hAng,'y',()=>pAng.getBoundingClientRect().height,v=>{cfg.hAng=Math.max(70,Math.min(420,Math.round(v)))},()=>{cfg.hAng=135});
@@ -288,6 +304,7 @@
     const list=loadSaved();
     card.innerHTML='<div class="st-card-t">My Layout（PC横画面レイアウト・最大3件）</div>'
       +'<div class="ml-grid">'
+      +'<label>盤面の位置 <select id="ml-bds"><option value="left"'+(cfg.bdSide!=='right'?' selected':'')+'>左（標準）</option><option value="right"'+(cfg.bdSide==='right'?' selected':'')+'>右</option></select></label>'
       +'<label>グラフの位置 <select id="ml-angd"><option value="rt"'+(cfg.angDock==='rt'?' selected':'')+'>右パネル</option><option value="bw"'+(cfg.angDock==='bw'?' selected':'')+'>盤面の下</option></select></label>'
       +'<label>コメントの位置 <select id="ml-cmd"><option value="rt"'+(cfg.cmDock==='rt'?' selected':'')+'>右パネル</option><option value="bw"'+(cfg.cmDock==='bw'?' selected':'')+'>盤面の下</option></select></label>'
       +'<label>指し手を表示 <input type="checkbox" id="ml-vml"'+(!cfg.hide.ml?' checked':'')+'></label>'
@@ -298,7 +315,12 @@
       +'<div class="ml-save-row"><input id="ml-name" type="text" placeholder="レイアウト名（空欄でレイアウト'+(list.length+1)+'）"><button type="button" class="ab sm btn-start" id="ml-decide">決定（保存）</button></div>'
       +'<div class="ml-list">'+(list.length?list.map(x=>'<div class="ml-item"><span>'+x.name.replace(/</g,'&lt;')+'</span><div class="tr-btns"><button type="button" class="ab sm" data-ml-use="'+x.id+'">適用</button><button type="button" class="ab sm btn-stop" data-ml-del="'+x.id+'">削除</button></div></div>').join(''):'<div style="font-size:12px;color:var(--sub)">登録されたMy Layoutはありません（最大3つまで保存できます）</div>')+'</div>';
 
+    card.querySelector('#ml-bds').onchange=e=>{
+      cfg.bdSide=e.target.value==='right'?'right':'left';
+      saveCfg();applyLayout();
+    };
     card.querySelector('#ml-decide').onclick=()=>{
+      cfg.bdSide=card.querySelector('#ml-bds').value==='right'?'right':'left';
       cfg.angDock=card.querySelector('#ml-angd').value;
       cfg.cmDock=card.querySelector('#ml-cmd').value;
       cfg.hide.ml=!card.querySelector('#ml-vml').checked;
