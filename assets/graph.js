@@ -8,8 +8,8 @@
     [-1500,-500,500,1500].forEach(function(v){
       h+='<line x1="'+L+'" x2="'+(W-R)+'" y1="'+Y(v).toFixed(1)+'" y2="'+Y(v).toFixed(1)+'" style="stroke:var(--sub);stroke-width:1;opacity:.18"/>';
     });
-    [-2000,-1000,1000,2000].forEach(function(v){
-      h+='<line x1="'+L+'" x2="'+(W-R)+'" y1="'+Y(v).toFixed(1)+'" y2="'+Y(v).toFixed(1)+'" style="stroke:var(--sub);stroke-width:2;opacity:.5"/>';
+    [-2000,-1000,0,1000,2000].forEach(function(v){
+      h+='<line x1="'+L+'" x2="'+(W-R)+'" y1="'+Y(v).toFixed(1)+'" y2="'+Y(v).toFixed(1)+'" style="stroke:var(--sub);stroke-width:1.4;opacity:.5"/>';
     });
     for(m=50;m<=N;m+=50){
       x=(L+(W-L-R)*m/N).toFixed(1);
