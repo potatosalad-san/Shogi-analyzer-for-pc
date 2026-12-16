@@ -329,9 +329,14 @@
 #lp-bar,.lp-head,.rsz,#dock-bw{display:none}
 .lp-hidden{display:none!important}
 @media(min-width:820px) and (min-height:560px) and (orientation:landscape){
-  /* 持ち駒のサイズを盤面の駒（80%×88%）と完全に揃える */
-  .hand{width:calc(var(--cs) * 1.15)!important}
-  .hp .pc{width:calc(var(--cs) * 0.80)!important;height:calc(var(--cs) * 0.88)!important;font-size:calc(var(--cs) * 0.36)!important}
+  /* 持ち駒を盤面の駒よりスッキリ小さめに揃え、大画面でも肥大化しないよう上限を設定 */
+  #bw .hand{width:min(46px, calc(var(--cs) * 0.92))!important;gap:2px!important}
+  #bw .hp .pc{
+    width:min(34px, calc(var(--cs) * 0.68))!important;
+    height:min(38px, calc(var(--cs) * 0.76))!important;
+    font-size:min(16px, calc(var(--cs) * 0.32))!important;
+  }
+  #bw .cnt{font-size:min(13px, calc(var(--cs) * 0.28))!important}
 
   #game.on{
     grid-template-columns:var(--col-bd,minmax(360px,42vw)) 10px minmax(0,1fr);
@@ -371,8 +376,8 @@
 
   #bw{grid-area:bw;position:relative;align-self:start;justify-self:stretch}
   #game.on #bd{
-    width:var(--h-bd,min(calc(100dvh - 210px),calc(100% - 115px)));
-    max-width:calc(100% - 115px);
+    width:var(--h-bd,min(calc(100dvh - 210px),calc(100% - 100px)));
+    max-width:calc(100% - 100px);
   }
   #dock-bw{
     grid-area:dock;
