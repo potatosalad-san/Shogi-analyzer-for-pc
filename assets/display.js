@@ -56,7 +56,7 @@
     c.id='disp-card';c.className='st-card';
     c.innerHTML='<div class="st-card-t">表示（ガラス・コントラスト・動き）</div><div class="ml-grid">'
       +Object.keys(opts).map(k=>'<label>'+opts[k][0]+'<select data-k="'+k+'">'+opts[k][1].map(([v,t])=>'<option value="'+v+'">'+t+'</option>').join('')+'</select></label>').join('')
-      +'</div><div style="font-size:12px;color:var(--sub);line-height:1.6">変更はすぐ反映され、この端末に保存されます。「自動」は端末の「透明度を下げる」「コントラストを上げる」「動きを減らす」に従います（Safariが檢出できない設定は手動で選んでください）。</div>';
+      +'</div><div style="font-size:12px;color:var(--sub);line-height:1.6">変更はすぐ反映され、この端末に保存されます。「自動」は端末の「透明度を下げる」「コントラストを上げる」「動きを減らす」に従います（Safariが検出できない設定は手動で選んでください）。</div>';
     st.insertBefore(c,st.firstChild);
     c.querySelectorAll('select').forEach(e=>{
       e.value=S[e.dataset.k];
