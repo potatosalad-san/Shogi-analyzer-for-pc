@@ -1,6 +1,6 @@
 (function(){
   const K='kl_disp';
-  const S=Object.assign({glass:'auto',contrast:'auto',motion:'auto',big:'0'},(()=>{try{return JSON.parse(localStorage.getItem(K)||'{}')}catch(e){return{}}})());
+  const S=Object.assign({glass:'auto',contrast:'auto',motion:'auto',big:'0',evmark:'dot'},(()=>{try{return JSON.parse(localStorage.getItem(K)||'{}')}catch(e){return{}}})());
   const save=()=>{try{localStorage.setItem(K,JSON.stringify(S))}catch(e){}};
   const mq=q=>{try{return window.matchMedia(q).matches}catch(e){return false}};
 
@@ -47,7 +47,8 @@
     glass:['ガラス効果',[['auto','自動（端末の設定）'],['std','標準'],['weak','弱め'],['off','オフ（不透明）']]],
     contrast:['コントラスト',[['auto','自動'],['std','標準'],['high','高め']]],
     motion:['動き',[['auto','自動'],['std','標準'],['reduce','減らす']]],
-    big:['ボタン',[['0','標準'],['1','大きめ']]]
+    big:['ボタン',[['0','標準'],['1','大きめ']]],
+    evmark:['評価値の点（ツリー）',[['dot','丸＋色（標準）'],['sym','色＋記号']]]
   };
   function addCard(){
     const st=document.getElementById('stpane');
@@ -56,11 +57,14 @@
     c.id='disp-card';c.className='st-card';
     c.innerHTML='<div class="st-card-t">表示（ガラス・コントラスト・動き）</div><div class="ml-grid">'
       +Object.keys(opts).map(k=>'<label>'+opts[k][0]+'<select data-k="'+k+'">'+opts[k][1].map(([v,t])=>'<option value="'+v+'">'+t+'</option>').join('')+'</select></label>').join('')
-      +'</div><div style="font-size:12px;color:var(--sub);line-height:1.6">変更はすぐ反映され、この端末に保存されます。「自動」は端末の「透明度を下げる」「コントラストを上げる」「動きを減らす」に従います（Safariが検出できない設定は手動で選んでください）。</div>';
+      +'</div><div style="font-size:12px;color:var(--sub);line-height:1.6">変更はすぐ反映され、この端末に保存されます。「自動」は端末の「透明度を下げる」「コントラストを上げる」「動きを減らす」に従います（Safariが検出できない設定は手動で選んでください）。「評価値の点」の「色＋記号」では、先手優勢は「+」、後手優勢は「−」、互角は「=」を点の中に表示します。</div>';
     st.insertBefore(c,st.firstChild);
     c.querySelectorAll('select').forEach(e=>{
       e.value=S[e.dataset.k];
-      e.onchange=()=>{S[e.dataset.k]=e.value;save();apply()};
+      e.onchange=()=>{
+        S[e.dataset.k]=e.value;save();apply();
+        if(e.dataset.k==='evmark'){try{window.rTree&&window.rTree(true)}catch(x){}}
+      };
     });
   }
   const stp=document.getElementById('stpane');
