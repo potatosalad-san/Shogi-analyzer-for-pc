@@ -339,13 +339,13 @@
   #bw .cnt{font-size:min(13px, calc(var(--cs) * 0.28))!important}
 
   #game.on{
-    grid-template-columns:var(--col-bd,minmax(360px,42vw)) 10px minmax(0,1fr);
-    grid-template-rows:auto auto minmax(0,1fr) auto;
-    grid-template-areas:"bar bar bar" "bw rsz1 mid" "dock rsz1 mid" "ctl rsz1 mid";
+    grid-template-columns:var(--col-bd,clamp(400px,46vw,620px)) 10px minmax(0,1fr);
+    grid-template-rows:auto auto auto auto minmax(0,1fr);
+    grid-template-areas:"bar bar bar" "bw rsz1 mid" "dock rsz1 mid" "ctl rsz1 mid" "fill rsz1 mid";
     gap:6px 0;
   }
   #game.am{
-    grid-template-columns:var(--col-bd,minmax(350px,38vw)) 10px minmax(0,1fr);
+    grid-template-columns:var(--col-bd,clamp(380px,42vw,600px)) 10px minmax(0,1fr);
   }
   #lp-bar{
     grid-area:bar;
@@ -376,7 +376,7 @@
 
   #bw{grid-area:bw;position:relative;align-self:start;justify-self:stretch}
   #game.on #bd{
-    width:var(--h-bd,min(calc(100dvh - 210px),calc(100% - 100px)));
+    width:var(--h-bd,min(calc(100dvh - 250px),calc(100% - 100px)));
     max-width:calc(100% - 100px);
   }
   #dock-bw{
