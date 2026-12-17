@@ -24,6 +24,50 @@
     }
   }catch(x){}
 
+  // Game-screen menu: drop kind/folder/trash items; settings from the game menu show only the judgement card.
+  try{
+    let jd=false;
+    const jcss=document.createElement('style');
+    jcss.textContent='body.kl-jd-only #stpane .st-card:not(.kl-jd){display:none!important}body.kl-jd-only #st-ctl{display:none!important}';
+    document.head.appendChild(jcss);
+    const mark=()=>{
+      const p=document.getElementById('stpane');
+      if(!p)return;
+      [].slice.call(p.children).forEach(c=>{
+        if(c.classList&&c.classList.contains('st-card')&&/手の判定/.test((c.textContent||'').slice(0,40)))c.classList.add('kl-jd');
+      });
+      if(jd){const k=p.querySelector('.kl-jd');if(k)k.classList.remove('kl-fold')}
+    };
+    const applyJd=()=>{document.body.classList.toggle('kl-jd-only',jd);mark()};
+    const sp=document.getElementById('stpane');
+    if(sp)new MutationObserver(mark).observe(sp,{childList:true});
+    if(typeof setDlg==='function'){
+      const oSet=setDlg;
+      window.setDlg=function(){jd=true;applyJd();const r=oSet.apply(this,arguments);applyJd();return r};
+    }
+    if(typeof sheet==='function'){
+      const oSheet=sheet;
+      window.sheet=function(items){
+        try{
+          if(Array.isArray(items)&&typeof view!=='undefined'&&view==='game'
+            &&items.some(i=>i&&String(i[0]).indexOf('設定（')===0)
+            &&items.some(i=>i&&i[0]==='ごみ箱へ移動')){
+            items=items.filter(i=>!/^(区分|フォルダへ|ごみ箱へ)/.test(String(i[0])))
+              .map(i=>String(i[0]).indexOf('設定（')===0?['設定（手の判定）',i[1],i[2]]:i);
+          }
+        }catch(x){}
+        return oSheet.call(this,items);
+      };
+    }
+    document.addEventListener('click',e=>{
+      if(!e.isTrusted||!jd)return;
+      if(e.target.closest&&e.target.closest('#stok,#stbk,#bk,#homeTabs .pill,#mn,#fab')){
+        setTimeout(()=>{jd=false;applyJd()},0);
+      }
+    },true);
+    mark();
+  }catch(x){}
+
   const KEY='kl_layout_v1';
   const SAVED_KEY='kl_layouts_v1';
   const MQ=window.matchMedia('(min-width:820px) and (min-height:560px) and (orientation:landscape)');
