@@ -1,5 +1,6 @@
 /* Shogi Analyzer PC Custom Layout, Resize & My Layout Manager */
 (function(){
+  try{const s=document.createElement('script');s.src='assets/notices.js';s.defer=true;document.head.appendChild(s)}catch(x){}
   // index.html's rAnr() uses an undeclared variable `sg` and has no suggestion card.
   // Neutralize `sg` and render the accept/discard card here.
   try{
