@@ -1,3 +1,4 @@
+try{const s=document.createElement('script');s.src='assets/home-quick.js';s.defer=true;document.head.appendChild(s)}catch(x){}
 /* Notices / survey links delivered from Firestore collection "notices" (public read via REST) */
 (function(){
   'use strict';
