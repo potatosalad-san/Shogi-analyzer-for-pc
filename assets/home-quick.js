@@ -1,3 +1,4 @@
+try{const s=document.createElement('script');s.src='assets/position-editor.js';s.defer=true;document.head.appendChild(s)}catch(x){}
 /* Home quick bar: continue card + quick actions above the kifu list */
 (function(){
   'use strict';
