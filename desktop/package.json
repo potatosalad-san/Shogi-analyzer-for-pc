@@ -21,10 +21,15 @@
       {
         "from": "bin",
         "to": "bin"
+      },
+      {
+        "from": "../assets/icon.png",
+        "to": "icon.png"
       }
     ],
     "win": {
-      "target": "portable"
+      "target": "portable",
+      "icon": "../assets/icon.png"
     }
   }
 }

@@ -26,11 +26,12 @@ function rd(){let c={};try{c=JSON.parse(fs.readFileSync(cfg(),'utf8'))}catch(e){
   }
   if(!c.active||!c.engines.some(e=>e.id===c.active))c.active=c.engines[0]?c.engines[0].id:null;return c}
 const wr=c=>fs.writeFileSync(cfg(),JSON.stringify({engines:c.engines,active:c.active}));
+const ICON=(()=>{const p=app.isPackaged?path.join(process.resourcesPath,'icon.png'):path.join(__dirname,'..','assets','icon.png');return fs.existsSync(p)?p:undefined})();
 let win=null,proc=null,buf='';
 const ok=e=>e.senderFrame&&e.senderFrame.url.startsWith(SITE);
 const pub=c=>({engines:c.engines.map(e=>({id:e.id,name:e.name})),active:c.active});
 function createWindow(){
-  win=new BrowserWindow({width:1280,height:860,webPreferences:{preload:path.join(__dirname,'preload.js'),contextIsolation:true,nodeIntegration:false,sandbox:true}});
+  win=new BrowserWindow({width:1280,height:860,icon:ICON,webPreferences:{preload:path.join(__dirname,'preload.js'),contextIsolation:true,nodeIntegration:false,sandbox:true}});
   win.webContents.setUserAgent(win.webContents.getUserAgent().replace(/ Electron\/[\d.]+/,'').replace(/ shogi-?analyzer\/[\d.]+/i,''));
   win.webContents.on('will-navigate',(ev,url)=>{if(!url.startsWith(SITE)){ev.preventDefault();shell.openExternal(url)}});
   win.webContents.setWindowOpenHandler(({url})=>{shell.openExternal(url);return{action:'deny'}});
