@@ -3,13 +3,14 @@ try{const s=document.createElement('script');s.src='assets/header-play.js';s.def
 try{const s=document.createElement('script');s.src='assets/analysis-fix.js';s.defer=true;document.head.appendChild(s)}catch(x){}
 try{['icon','shortcut icon','apple-touch-icon'].forEach(r=>document.querySelectorAll('link[rel="'+r+'"]').forEach(e=>e.remove()));[['icon','image/png'],['apple-touch-icon','']].forEach(a=>{const l=document.createElement('link');l.rel=a[0];if(a[1])l.type=a[1];l.href='assets/icon.png';document.head.appendChild(l)})}catch(x){}
 try{const s=document.createElement('script');s.src='assets/position-editor.js';s.defer=true;document.head.appendChild(s)}catch(x){}
-/* Home quick bar: continue card + quick actions above the kifu list */
+/* Home quick bar: continue card + search + quick actions above the kifu list */
 (function(){
   'use strict';
-  const APP_VER=4;
+  const APP_VER=5;
   const list=document.getElementById('list');
   if(!list||!list.parentNode)return;
   const LS='kl_last_open';
+  const PK='kl_pins';
   const css=document.createElement('style');
   css.textContent='#hq{width:100%;max-width:980px;margin:0 auto;align-self:center;box-sizing:border-box;padding:2px 12px 8px;display:flex;flex-direction:column;gap:8px;flex:none}'
     +'#hq .hq-cont{display:flex;align-items:center;gap:12px;padding:12px 14px;border-radius:20px;cursor:pointer;background:var(--lg-surface);backdrop-filter:var(--lg-blur);-webkit-backdrop-filter:var(--lg-blur);border:1px solid var(--lg-border);box-shadow:var(--lg-shadow-sm);transition:transform .2s var(--spring)}'
@@ -19,15 +20,31 @@ try{const s=document.createElement('script');s.src='assets/position-editor.js';s
     +'#hq .hq-dt{font-size:11.5px;color:var(--sub);margin-top:1px}'
     +'#hq .hq-tx{flex:1;min-width:0}#hq .hq-go{font-size:20px;color:var(--ac);flex:none}'
     +'#hq .hq-row{display:flex;gap:6px;flex-wrap:wrap}#hq .hq-row .ab{margin:0;flex:1 1 0;min-width:72px;padding:8px 6px}'
-    +'#hq .hq-ver{align-self:flex-end;font-size:11px;font-weight:700;color:var(--sub);opacity:.85;letter-spacing:.03em}';
+    +'#hq .hq-s{width:100%;box-sizing:border-box;padding:10px 16px;border-radius:999px;border:1px solid var(--lg-border);background:var(--lg-surface-strong);color:var(--fg);font-size:14px;outline:none;-webkit-appearance:none;appearance:none}'
+    +'#hq .hq-s:focus{border-color:var(--ac)}'
+    +'#hq .hq-ver{align-self:flex-end;font-size:11px;font-weight:700;color:var(--sub);opacity:.85;letter-spacing:.03em}'
+    +'#list.kl-hide{display:none!important}'
+    +'#hq-res{display:grid;grid-template-columns:repeat(auto-fill,minmax(268px,1fr));gap:12px;padding:8px 12px 28px;max-width:980px;width:100%;margin:0 auto;box-sizing:border-box;align-content:start}'
+    +'#hq-res .hq-none{grid-column:1/-1;text-align:center;color:var(--sub);padding:24px 0;font-size:14px}'
+    +'#list .it,#hq-res .it{position:relative}'
+    +'#list .it>*,#hq-res .it>*{pointer-events:none}'
+    +'#list .it>.ib,#hq-res .it>.ib{pointer-events:auto;position:relative;width:44px;height:44px;flex:none;display:inline-flex;align-items:center;justify-content:center}'
+    +'#list .it>.ib::after,#hq-res .it>.ib::after{content:"";position:absolute;inset:-10px -8px}'
+    +'.it.kl-pin::after{content:"固定";position:absolute;top:6px;right:62px;font-size:10px;font-weight:700;line-height:1.2;padding:2px 8px;border-radius:999px;color:var(--ac);background:var(--lg-tint-soft);pointer-events:none}';
   document.head.appendChild(css);
 
   const bar=document.createElement('div');
   bar.id='hq';
   bar.innerHTML='<div class="hq-cont" id="hq-c" style="display:none"><div class="hq-tx"><div class="hq-lab">前回の続き</div><div class="hq-ti" id="hq-t"></div><div class="hq-dt" id="hq-d"></div></div><div class="hq-go">›</div></div>'
+    +'<input type="search" class="hq-s" id="hq-s" placeholder="棋譜の名前で検索" autocomplete="off" enterkeyhint="search">'
     +'<div class="hq-row"><button type="button" class="ab sm" data-q="fa1">新規</button><button type="button" class="ab sm" data-q="fa2">貼り付け</button><button type="button" class="ab sm" data-q="fa3">ファイル</button><button type="button" class="ab sm" data-q="fa6">AIと対局</button></div>'
     +'<div class="hq-ver">Ver. '+APP_VER+'</div>';
   list.parentNode.insertBefore(bar,list);
+  const res=document.createElement('div');
+  res.id='hq-res';
+  res.style.display='none';
+  list.parentNode.insertBefore(res,list);
+  const inp=document.getElementById('hq-s');
 
   bar.querySelectorAll('[data-q]').forEach(b=>{
     b.onclick=()=>{
@@ -36,6 +53,113 @@ try{const s=document.createElement('script');s.src='assets/position-editor.js';s
       else if(typeof toast==='function')toast('この機能は今使えません');
     };
   });
+
+  const pins=()=>{try{const a=JSON.parse(localStorage.getItem(PK)||'[]');return Array.isArray(a)?a:[]}catch(e){return[]}};
+  const setPins=a=>{try{localStorage.setItem(PK,JSON.stringify(a))}catch(e){}};
+  const isPin=o=>!!(o&&o.id)&&pins().indexOf(o.id)>=0;
+  function togglePin(o){
+    if(!o||!o.id)return;
+    const a=pins(),i=a.indexOf(o.id);
+    if(i>=0)a.splice(i,1);else a.unshift(o.id);
+    setPins(a);
+    applyPins();
+    renderRes(true);
+    if(typeof toast==='function')toast(i>=0?'固定を解除しました':'棋譜を固定しました');
+  }
+
+  function applyPins(){
+    const cards=[...list.querySelectorAll('.it')];
+    if(!cards.length)return;
+    if(!cards.some(c=>c.dataset.kid)){
+      let exp=[];
+      try{exp=G.filter(o=>!o.del&&((o.fd||null)===(HF||null))).sort((a,b)=>(b.t||0)-(a.t||0))}catch(e){}
+      const used=new Set();
+      cards.forEach(c=>{
+        const tb=c.querySelector('.t b');
+        const t=tb?tb.textContent:'';
+        const o=exp.find(x=>!used.has(x.id)&&((x.title||'')===t||(x.title||'(無題)')===t));
+        if(o){used.add(o.id);c.dataset.kid=o.id}
+      });
+    }
+    const p=pins();
+    cards.forEach(c=>c.classList.toggle('kl-pin',!!c.dataset.kid&&p.indexOf(c.dataset.kid)>=0));
+    const pinned=p.map(id=>cards.find(c=>c.dataset.kid===id)).filter(Boolean);
+    if(!pinned.length)return;
+    const set=new Set(pinned);
+    const others=cards.filter(c=>!set.has(c));
+    const want=pinned.concat(others);
+    let same=true;
+    for(let i=0;i<cards.length;i++)if(cards[i]!==want[i]){same=false;break}
+    if(same||!others.length)return;
+    const first=others[0];
+    pinned.forEach(c=>{if(first.parentNode)first.parentNode.insertBefore(c,first)});
+  }
+  new MutationObserver(()=>{requestAnimationFrame(applyPins)}).observe(list,{childList:true});
+
+  const norm=s=>String(s==null?'':s).normalize('NFKC').toLowerCase();
+  let resSig='';
+  function renderRes(force){
+    const q=norm(inp.value.trim());
+    if(!q){
+      if(res.style.display!=='none'){res.style.display='none';res.innerHTML=''}
+      list.classList.remove('kl-hide');
+      resSig='';
+      return;
+    }
+    const p=pins();
+    let arr=[];
+    try{arr=G.filter(o=>!o.del&&norm(o.title).indexOf(q)>=0)}catch(e){}
+    arr.sort((a,b)=>{
+      const pa=p.indexOf(a.id),pb=p.indexOf(b.id);
+      if((pa>=0)!==(pb>=0))return pa>=0?-1:1;
+      if(pa>=0&&pb>=0)return pa-pb;
+      return (b.t||0)-(a.t||0);
+    });
+    const sig=q+'|'+arr.map(o=>o.id+':'+(o.title||'')+':'+(o.t||0)+':'+(p.indexOf(o.id)>=0?1:0)).join(',');
+    if(!force&&sig===resSig&&res.style.display!=='none')return;
+    resSig=sig;
+    list.classList.add('kl-hide');
+    res.style.display='';
+    res.innerHTML='';
+    if(!arr.length){
+      const n=document.createElement('div');
+      n.className='hq-none';
+      n.textContent='該当する棋譜がありません';
+      res.appendChild(n);
+      return;
+    }
+    arr.forEach(o=>{
+      const d=document.createElement('div');
+      d.className='it'+(p.indexOf(o.id)>=0?' kl-pin':'');
+      const kc=o.kind==='practice'?' k-pr':o.kind==='joseki'?' k-jo':'';
+      const ti=o.title||'(無題)';
+      d.innerHTML='<span class="bk'+kc+'"></span><div class="t"><b></b><small></small></div><button type="button" class="ib" aria-label="メニュー">⋮</button>';
+      d.querySelector('.bk').textContent=ti.charAt(0);
+      d.querySelector('b').textContent=ti;
+      let dt='';
+      try{dt=typeof fmt==='function'?fmt(o.t):''}catch(e){}
+      d.querySelector('small').textContent=dt;
+      d.onclick=()=>{try{openGame(o)}catch(e){}};
+      d.querySelector('.ib').onclick=e=>{e.stopPropagation();try{g=o;gMenu(true)}catch(x){}};
+      res.appendChild(d);
+    });
+  }
+  inp.addEventListener('input',()=>renderRes(true));
+
+  if(typeof sheet==='function'){
+    const oSheet=sheet;
+    window.sheet=function(items){
+      try{
+        if(Array.isArray(items)&&typeof view!=='undefined'&&view==='home'
+          &&items.some(i=>i&&i[0]==='ごみ箱へ移動')){
+          items=items.filter(i=>!(i&&/^(設定|エンジン|AI設定)/.test(String(i[0]))));
+          const o=(typeof g!=='undefined')?g:null;
+          if(o&&o.id)items.unshift([isPin(o)?'固定を解除':'棋譜を固定',()=>togglePin(o)]);
+        }
+      }catch(x){}
+      return oSheet.call(this,items);
+    };
+  }
 
   function find(){
     try{
@@ -73,5 +197,6 @@ try{const s=document.createElement('script');s.src='assets/position-editor.js';s
     };
   }
   refresh();
-  setInterval(refresh,1000);
+  applyPins();
+  setInterval(()=>{refresh();applyPins();renderRes(false)},1000);
 })();
