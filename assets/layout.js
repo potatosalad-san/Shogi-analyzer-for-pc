@@ -727,7 +727,7 @@
   bindDrag(hCol1,'x',()=>{c1w=bw.getBoundingClientRect().width;return c1w},v=>{const w=cfg.bdSide==='right'?2*c1w-v:v;cfg.colBd=Math.max(280,Math.min(window.innerWidth-360,Math.round(w)))},()=>{cfg.colBd=null});
   bindDrag(hCol2,'x',()=>ml.getBoundingClientRect().width,v=>{cfg.colMl=Math.max(140,Math.min(420,Math.round(v)))},()=>{cfg.colMl=220});
   bindDrag(hBd,'y',()=>bd.getBoundingClientRect().height,v=>{cfg.hBd=Math.max(220,Math.min(window.innerHeight-180,Math.round(v)))},()=>{cfg.hBd=null});
-  bindDrag(hAng,'y',()=>pAng.getBoundingClientRect().height,v=>{cfg.hAng=Math.max(70,Math.min(420,Math.round(v)))},()=>{cfg.hAng=135});
+  bindDrag(hAng,'y',()=>pAng.getBoundingClientRect().height,v=>{cfg.hAng=Math.max(70,Math.min(1200,Math.round(v)))},()=>{cfg.hAng=135});
   bindDrag(hCm,'y',()=>pCm.getBoundingClientRect().height,v=>{cfg.hCm=Math.max(60,Math.min(420,Math.round(v)))},()=>{cfg.hCm=110});
 
   // Inject "My Layout" card into Settings pane (#stpane)

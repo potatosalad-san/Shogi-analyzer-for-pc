@@ -1,4 +1,4 @@
-/* Engine UI: unified engine settings dialog, no in-panel engine select, resizable analysis list */
+/* Engine UI: unified engine settings dialog, no in-panel engine select, resizable analysis list, graph fit, visible resize bars */
 (function(){
   'use strict';
   const say=m=>{if(typeof toast==='function')toast(m)};
@@ -9,9 +9,13 @@
     +'#lp-anr #anr{order:1;flex:1 1 0!important;min-height:0!important;overflow-y:auto}'
     +'#lp-anr>.anr-rsz{order:2}'
     +'#game.am #lp-anr #anr{flex:1 1 0!important;min-height:0!important}'
-    +'.anr-rsz{flex:none;height:14px;width:100%;cursor:row-resize;display:flex;align-items:center;justify-content:center;touch-action:none;user-select:none;-webkit-user-select:none}'
-    +'.anr-rsz::after{content:"";height:4px;width:56px;border-radius:999px;background:var(--ln);transition:background .15s,width .15s}'
-    +'.anr-rsz:hover::after,.anr-rsz.active::after{background:var(--ac);width:84px}'
+    +'.anr-rsz{flex:none;height:16px;width:100%;cursor:row-resize;display:flex;align-items:center;justify-content:center;touch-action:none;user-select:none;-webkit-user-select:none}'
+    +'.anr-rsz::after,.rsz-h::after,.rsz-v::after{content:"";border-radius:999px;background:var(--sub)!important;opacity:.5;transition:opacity .15s,width .15s,height .15s,background .15s}'
+    +'.anr-rsz::after,.rsz-h::after{height:5px!important;width:64px}'
+    +'.rsz-v::after{width:5px!important;height:64px}'
+    +'.anr-rsz:hover::after,.anr-rsz.active::after,.rsz-h:hover::after,.rsz-h.active::after{background:var(--ac)!important;opacity:1;width:96px}'
+    +'.rsz-v:hover::after,.rsz-v.active::after{background:var(--ac)!important;opacity:1;height:96px}'
+    +'#lp-ang #ang{min-height:0}'
     +'.sh .eg-sec{font-size:12px;font-weight:700;color:var(--ac);padding:10px 22px 2px!important;cursor:default!important;background:transparent!important}'
     +'.sh .eg-wrap{padding:4px 20px 8px!important;cursor:default!important;background:transparent!important}'
     +'.sh .eg-wrap div{padding:0!important;margin:0 0 6px!important;background:transparent!important;cursor:default!important;font-size:13px}'
@@ -106,4 +110,64 @@
   }
   addHandle();
   setInterval(addHandle,800);
+
+  /* Evaluation graph: fill the panel height; axis labels keep their size and stay at the left edge */
+  const PCQ=window.matchMedia('(min-width:820px) and (min-height:560px) and (orientation:landscape)');
+  function fitGraph(){
+    const e=document.getElementById('ang');
+    if(!e||!PCQ.matches||!e.closest('#lp-ang'))return;
+    const sv=e.firstElementChild;
+    if(!sv||String(sv.tagName).toLowerCase()!=='svg')return;
+    const vb=(sv.getAttribute('viewBox')||'').trim().split(/\s+/).map(Number);
+    if(vb.length<4||!(vb[2]>0)||!(vb[3]>0))return;
+    const W=vb[2],H=vb[3],H2=Math.round(e.clientHeight);
+    if(!(H2>=60)||Math.abs(H2-H)<2)return;
+    const k=(H2/2-10)/(H/2-10);
+    const Y=y=>H2/2+(y-H/2)*k;
+    const num=(el,a,f)=>{const v=el.getAttribute(a);if(v!==null&&v!==''&&!isNaN(+v))el.setAttribute(a,(+f(+v)).toFixed(1))};
+    sv.querySelectorAll('line').forEach(l=>{
+      if(l.id==='gcur'){l.setAttribute('y1','2');l.setAttribute('y2',String(H2-2));return}
+      num(l,'y1',Y);num(l,'y2',Y);
+    });
+    sv.querySelectorAll('circle').forEach(c=>num(c,'cy',Y));
+    sv.querySelectorAll('path').forEach(p=>{
+      const d=p.getAttribute('d');
+      if(d)p.setAttribute('d',d.replace(/(-?[\d.]+)[ ,]+(-?[\d.]+)/g,(m,a,b)=>a+' '+Y(+b).toFixed(1)));
+    });
+    sv.querySelectorAll('text').forEach(t=>{
+      const y=+t.getAttribute('y');
+      if(isNaN(y)||Math.abs(y-12)<0.6)return;
+      if(Math.abs(y-(H-5))<0.6){t.setAttribute('y',String(H2-5));return}
+      if(t.getAttribute('x')==='2'){t.setAttribute('y',(Y(y-3)+3).toFixed(1));return}
+      t.setAttribute('y',(Y(y+4)-4).toFixed(1));
+    });
+    sv.setAttribute('viewBox','0 0 '+W+' '+H2);
+    sv.setAttribute('preserveAspectRatio','none');
+    sv.style.height='100%';
+  }
+  if(typeof rGraph==='function'){
+    const oG=rGraph;
+    window.rGraph=function(){
+      const r=oG.apply(this,arguments);
+      try{fitGraph()}catch(x){}
+      return r;
+    };
+  }
+  let gq=false;
+  function regraph(){
+    if(gq)return;
+    gq=true;
+    requestAnimationFrame(()=>{
+      gq=false;
+      try{if(typeof rGraph==='function')rGraph()}catch(x){}
+    });
+  }
+  function watchGraph(){
+    const e=document.getElementById('ang');
+    if(!e||e.dataset.ro)return;
+    e.dataset.ro='1';
+    if(typeof ResizeObserver!=='undefined')new ResizeObserver(regraph).observe(e);
+  }
+  watchGraph();
+  setInterval(watchGraph,1000);
 })();
