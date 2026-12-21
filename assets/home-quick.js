@@ -6,7 +6,7 @@ try{const s=document.createElement('script');s.src='assets/position-editor.js';s
 /* Home quick bar: continue card + search + quick actions above the kifu list */
 (function(){
   'use strict';
-  const APP_VER=6;
+  const APP_VER=7;
   const list=document.getElementById('list');
   if(!list||!list.parentNode)return;
   const LS='kl_last_open';
@@ -147,6 +147,44 @@ try{const s=document.createElement('script');s.src='assets/position-editor.js';s
     });
   }
   inp.addEventListener('input',()=>renderRes(true));
+
+  /* Coordinate-based tap handling: does not depend on the browser's hit-test for click */
+  let tdown=null,handledAt=0,syn=false;
+  const inRect=(r,x,y,pad)=>x>=r.left-pad&&x<=r.right+pad&&y>=r.top-pad&&y<=r.bottom+pad;
+  document.addEventListener('pointerdown',e=>{
+    if(e.pointerType==='mouse'&&e.button!==0){tdown=null;return}
+    tdown={x:e.clientX,y:e.clientY,t:Date.now()};
+  },true);
+  document.addEventListener('pointercancel',()=>{tdown=null},true);
+  document.addEventListener('pointerup',e=>{
+    const d=tdown;tdown=null;
+    if(!d)return;
+    if(Math.hypot(e.clientX-d.x,e.clientY-d.y)>10||Date.now()-d.t>270)return;
+    try{if(typeof view==='undefined'||view!=='home')return}catch(x){return}
+    if(document.querySelector('.ov'))return;
+    const root=res.style.display!=='none'?res:list;
+    const cards=[...root.querySelectorAll('.it')];
+    const card=cards.find(c=>{const r=c.getBoundingClientRect();return r.width>0&&inRect(r,d.x,d.y,0)&&inRect(r,e.clientX,e.clientY,0)});
+    if(!card)return;
+    let target=card;
+    const ib=card.querySelector('.ib');
+    if(ib){
+      const b=ib.getBoundingClientRect();
+      if(inRect(b,d.x,d.y,14)&&inRect(b,e.clientX,e.clientY,14))target=ib;
+    }
+    handledAt=Date.now();
+    syn=true;
+    try{target.click()}catch(x){}
+    syn=false;
+  },true);
+  document.addEventListener('click',e=>{
+    if(syn)return;
+    if(Date.now()-handledAt>700)return;
+    if(e.target&&e.target.closest&&e.target.closest('#list .it,#hq-res .it')){
+      e.stopImmediatePropagation();
+      e.preventDefault();
+    }
+  },true);
 
   if(typeof sheet==='function'){
     const oSheet=sheet;
