@@ -1,16 +1,20 @@
 try{const s=document.createElement('script');s.src='assets/engine-ui.js';s.defer=true;document.head.appendChild(s)}catch(x){}
 try{const s=document.createElement('script');s.src='assets/header-play.js';s.defer=true;document.head.appendChild(s)}catch(x){}
 try{const s=document.createElement('script');s.src='assets/analysis-fix.js';s.defer=true;document.head.appendChild(s)}catch(x){}
+try{const s=document.createElement('script');s.src='assets/ref-system.js';s.defer=true;document.head.appendChild(s)}catch(x){}
 try{['icon','shortcut icon','apple-touch-icon'].forEach(r=>document.querySelectorAll('link[rel="'+r+'"]').forEach(e=>e.remove()));[['icon','image/png'],['apple-touch-icon','']].forEach(a=>{const l=document.createElement('link');l.rel=a[0];if(a[1])l.type=a[1];l.href='assets/icon.png';document.head.appendChild(l)})}catch(x){}
 try{const s=document.createElement('script');s.src='assets/position-editor.js';s.defer=true;document.head.appendChild(s)}catch(x){}
-/* Home quick bar: continue card + search + quick actions above the kifu list */
+/* Home quick bar: continue card + search + filter + quick actions above the kifu list */
 (function(){
   'use strict';
-  const APP_VER=10;
+  const APP_VER=11;
   const list=document.getElementById('list');
   if(!list||!list.parentNode)return;
   const LS='kl_last_open';
   const PK='kl_pins';
+  const FK='kl_home_filter';
+  let curFilter='all';
+  try{const saved=localStorage.getItem(FK);if(saved==='study'||saved==='practice')curFilter=saved}catch(e){}
   const css=document.createElement('style');
   css.textContent='#hq{width:100%;max-width:980px;margin:0 auto;align-self:center;box-sizing:border-box;padding:2px 12px 8px;display:flex;flex-direction:column;gap:8px;flex:none}'
     +'#hq .hq-cont{display:flex;align-items:center;gap:12px;padding:12px 14px;border-radius:20px;cursor:pointer;background:var(--lg-surface);backdrop-filter:var(--lg-blur);-webkit-backdrop-filter:var(--lg-blur);border:1px solid var(--lg-border);box-shadow:var(--lg-shadow-sm);transition:opacity .15s}'
@@ -22,8 +26,11 @@ try{const s=document.createElement('script');s.src='assets/position-editor.js';s
     +'#hq .hq-row{display:flex;gap:6px;flex-wrap:wrap}#hq .hq-row .ab{margin:0;flex:1 1 0;min-width:72px;padding:8px 6px}'
     +'#hq .hq-s{width:100%;box-sizing:border-box;padding:10px 16px;border-radius:999px;border:1px solid var(--lg-border);background:var(--lg-surface-strong);color:var(--fg);font-size:14px;outline:none;-webkit-appearance:none;appearance:none}'
     +'#hq .hq-s:focus{border-color:var(--ac)}'
+    +'#hq .hq-flt{display:flex;gap:6px;padding:3px;border-radius:999px;background:var(--lg-surface-thin);border:1px solid var(--lg-border)}'
+    +'#hq .hq-flt button{flex:1;border:0;border-radius:999px;padding:6px 8px;font-size:12px;font-weight:700;cursor:pointer;background:transparent;color:var(--sub);transition:background .15s,color .15s;white-space:nowrap}'
+    +'#hq .hq-flt button.on{background:var(--ac);color:#fff}'
     +'#hq .hq-ver{align-self:flex-end;font-size:11px;font-weight:700;color:var(--sub);opacity:.85;letter-spacing:.03em}'
-    +'#list.kl-hide{display:none!important}'
+    +'#list.kl-hide,#list .it.kl-fhide{display:none!important}'
     +'#hq-res{display:grid;grid-template-columns:repeat(auto-fill,minmax(268px,1fr));gap:12px;padding:8px 12px 28px;max-width:980px;width:100%;margin:0 auto;box-sizing:border-box;align-content:start}'
     +'#hq-res .hq-none{grid-column:1/-1;text-align:center;color:var(--sub);padding:24px 0;font-size:14px}'
     +'.home-panel,#list,#hq,#hq-res{touch-action:pan-x pan-y;overscroll-behavior-y:contain;-webkit-overflow-scrolling:touch}'
@@ -40,6 +47,7 @@ try{const s=document.createElement('script');s.src='assets/position-editor.js';s
   bar.id='hq';
   bar.innerHTML='<div class="hq-cont" id="hq-c" style="display:none"><div class="hq-tx"><div class="hq-lab">前回の続き</div><div class="hq-ti" id="hq-t"></div><div class="hq-dt" id="hq-d"></div></div><div class="hq-go">›</div></div>'
     +'<input type="search" class="hq-s" id="hq-s" placeholder="棋譜の名前で検索" autocomplete="off" enterkeyhint="search">'
+    +'<div class="hq-flt" id="hq-flt"><button type="button" data-f="all">すべて</button><button type="button" data-f="study">研究</button><button type="button" data-f="practice">実戦</button></div>'
     +'<div class="hq-row"><button type="button" class="ab sm" data-q="fa1">新規</button><button type="button" class="ab sm" data-q="fa2">貼り付け</button><button type="button" class="ab sm" data-q="fa3">ファイル</button><button type="button" class="ab sm" data-q="fa6">AIと対局</button></div>'
     +'<div class="hq-ver">Ver. '+APP_VER+'</div>';
   list.parentNode.insertBefore(bar,list);
@@ -48,6 +56,39 @@ try{const s=document.createElement('script');s.src='assets/position-editor.js';s
   res.style.display='none';
   list.parentNode.insertBefore(res,list);
   const inp=document.getElementById('hq-s');
+  const fltBtns=[...bar.querySelectorAll('#hq-flt button')];
+
+  const matchFilter=o=>{
+    if(!o)return true;
+    if(curFilter==='practice')return o.kind==='practice';
+    if(curFilter==='study')return o.kind!=='practice';
+    return true;
+  };
+  function updateFilterUI(){
+    let allC=0,stC=0,prC=0;
+    try{
+      const act=G.filter(o=>!o.del&&((o.fd||null)===(HF||null)));
+      allC=act.length;
+      prC=act.filter(o=>o.kind==='practice').length;
+      stC=allC-prC;
+    }catch(e){}
+    fltBtns.forEach(b=>{
+      const f=b.dataset.f;
+      b.classList.toggle('on',f===curFilter);
+      if(f==='all')b.textContent='すべて '+allC;
+      else if(f==='study')b.textContent='研究 '+stC;
+      else if(f==='practice')b.textContent='実戦 '+prC;
+    });
+  }
+  fltBtns.forEach(b=>{
+    b.onclick=()=>{
+      curFilter=b.dataset.f||'all';
+      try{localStorage.setItem(FK,curFilter)}catch(e){}
+      updateFilterUI();
+      applyPins();
+      renderRes(true);
+    };
+  });
 
   bar.querySelectorAll('[data-q]').forEach(b=>{
     b.onclick=()=>{
@@ -71,11 +112,12 @@ try{const s=document.createElement('script');s.src='assets/position-editor.js';s
   }
 
   function applyPins(){
+    updateFilterUI();
     const cards=[...list.querySelectorAll('.it')];
     if(!cards.length)return;
+    let exp=[];
+    try{exp=G.filter(o=>!o.del&&((o.fd||null)===(HF||null))).sort((a,b)=>(b.t||0)-(a.t||0))}catch(e){}
     if(!cards.some(c=>c.dataset.kid)){
-      let exp=[];
-      try{exp=G.filter(o=>!o.del&&((o.fd||null)===(HF||null))).sort((a,b)=>(b.t||0)-(a.t||0))}catch(e){}
       const used=new Set();
       cards.forEach(c=>{
         const tb=c.querySelector('.t b');
@@ -84,6 +126,11 @@ try{const s=document.createElement('script');s.src='assets/position-editor.js';s
         if(o){used.add(o.id);c.dataset.kid=o.id}
       });
     }
+    const byId=new Map(exp.map(o=>[o.id,o]));
+    cards.forEach(c=>{
+      const o=c.dataset.kid?byId.get(c.dataset.kid):null;
+      c.classList.toggle('kl-fhide',!!o&&!matchFilter(o));
+    });
     const p=pins();
     cards.forEach(c=>c.classList.toggle('kl-pin',!!c.dataset.kid&&p.indexOf(c.dataset.kid)>=0));
     const pinned=p.map(id=>cards.find(c=>c.dataset.kid===id)).filter(Boolean);
@@ -111,14 +158,14 @@ try{const s=document.createElement('script');s.src='assets/position-editor.js';s
     }
     const p=pins();
     let arr=[];
-    try{arr=G.filter(o=>!o.del&&norm(o.title).indexOf(q)>=0)}catch(e){}
+    try{arr=G.filter(o=>!o.del&&matchFilter(o)&&norm(o.title).indexOf(q)>=0)}catch(e){}
     arr.sort((a,b)=>{
       const pa=p.indexOf(a.id),pb=p.indexOf(b.id);
       if((pa>=0)!==(pb>=0))return pa>=0?-1:1;
       if(pa>=0&&pb>=0)return pa-pb;
       return (b.t||0)-(a.t||0);
     });
-    const sig=q+'|'+arr.map(o=>o.id+':'+(o.title||'')+':'+(o.t||0)+':'+(p.indexOf(o.id)>=0?1:0)).join(',');
+    const sig=curFilter+'|'+q+'|'+arr.map(o=>o.id+':'+(o.title||'')+':'+(o.t||0)+':'+(p.indexOf(o.id)>=0?1:0)).join(',');
     if(!force&&sig===resSig&&res.style.display!=='none')return;
     resSig=sig;
     list.classList.add('kl-hide');
@@ -173,14 +220,14 @@ try{const s=document.createElement('script');s.src='assets/position-editor.js';s
     manual=null;
     if(e.pointerType==='mouse'&&e.button!==0){tdown=null;return}
     tdown={x:e.clientX,y:e.clientY,t:Date.now(),card:null,zone:null};
-    if(!isHome()||document.querySelector('.ov'))return;
+    if(!isHome()||document.querySelector('.ov')||document.getElementById('rf-ov'))return;
     const c=cardAt(e.clientX,e.clientY);
     if(c){
       tdown.card=c;
       tdown.zone=zoneOf(c,e.clientX,e.clientY);
       if(tdown.zone==='ib'){const ib=c.querySelector('.ib');if(ib)ib.classList.add('kl-ibp')}
       else{c.classList.add('kl-press');pressCard=c}
-    }else if(e.pointerType==='touch'&&e.target&&e.target.closest&&!e.target.closest('input,button,select,textarea,.ov,#fabwrap,.pill')){
+    }else if(e.pointerType==='touch'&&e.target&&e.target.closest&&!e.target.closest('input,button,select,textarea,.ov,#rf-ov,#fabwrap,.pill')){
       const panel=e.target.closest('.home-panel');
       if(panel)manual={panel:panel,x:e.clientX,y:e.clientY,sx:e.clientX,sy:e.clientY,go:false};
     }
@@ -203,7 +250,7 @@ try{const s=document.createElement('script');s.src='assets/position-editor.js';s
     if(!d||!d.card)return;
     const maxT=d.zone==='ib'?600:270;
     if(Math.hypot(e.clientX-d.x,e.clientY-d.y)>10||Date.now()-d.t>maxT)return;
-    if(!isHome()||document.querySelector('.ov'))return;
+    if(!isHome()||document.querySelector('.ov')||document.getElementById('rf-ov'))return;
     const c=cardAt(e.clientX,e.clientY);
     if(!c||c!==d.card)return;
     const target=d.zone==='ib'?c.querySelector('.ib'):c;
