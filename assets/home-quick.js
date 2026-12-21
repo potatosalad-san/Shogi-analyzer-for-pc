@@ -6,7 +6,7 @@ try{const s=document.createElement('script');s.src='assets/position-editor.js';s
 /* Home quick bar: continue card + search + quick actions above the kifu list */
 (function(){
   'use strict';
-  const APP_VER=9;
+  const APP_VER=10;
   const list=document.getElementById('list');
   if(!list||!list.parentNode)return;
   const LS='kl_last_open';
@@ -215,9 +215,9 @@ try{const s=document.createElement('script');s.src='assets/position-editor.js';s
   },true);
   document.addEventListener('click',e=>{
     if(syn)return;
+    if(Date.now()-handledAt<450){e.stopImmediatePropagation();e.preventDefault();return}
     const c=e.target&&e.target.closest?e.target.closest('#list .it,#hq-res .it'):null;
     if(!c)return;
-    if(Date.now()-handledAt<700){e.stopImmediatePropagation();e.preventDefault();return}
     if((e.clientX||e.clientY)&&zoneOf(c,e.clientX,e.clientY)==='ib'){
       e.stopImmediatePropagation();
       e.preventDefault();
@@ -256,6 +256,7 @@ try{const s=document.createElement('script');s.src='assets/position-editor.js';s
     const oSheet=sheet;
     window.sheet=function(items){
       try{
+        document.querySelectorAll('.ov').forEach(el=>el.remove());
         if(Array.isArray(items)){
           items=items.map(i=>(i&&i[0]==='自分の手番を設定'&&typeof i[1]==='function')
             ?[i[0],function(){menuMeAt=Date.now();return i[1].apply(this,arguments)}].concat(i.slice(2)):i);
