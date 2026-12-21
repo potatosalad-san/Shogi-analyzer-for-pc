@@ -60,12 +60,13 @@
     +'#pe .pe-pill{font-size:12px;font-weight:700;padding:5px 12px;border-radius:999px;background:var(--lg-tint-soft);border:1px solid var(--lg-border);color:var(--ac)}'
     +'#pe .pe-body{flex:1;min-height:0;overflow:auto;padding:4px 10px 12px;display:flex;flex-direction:column;align-items:center}'
     +'#pe .pe-wrap{--c:max(26px,min(calc((100vw - 56px)/9),calc((100dvh - 380px)/9),64px));width:calc(var(--c)*9 + 16px);display:flex;flex-direction:column;gap:8px}'
-    +'#pe .pe-grid{display:grid;grid-template-columns:repeat(9,var(--c)) 16px;grid-template-rows:16px repeat(9,var(--c));font-size:11px;color:var(--sub)}'
-    +'#pe .pe-lb{display:flex;align-items:center;justify-content:center}'
-    +'#pe .pe-c{display:flex;align-items:center;justify-content:center;background:#e4eeee;border:1px solid rgba(40,80,90,.42);margin:0 -.5px -.5px 0;cursor:pointer;position:relative;user-select:none;-webkit-user-select:none}'
-    +'#pe .pe-c.sel{background:#bfe7ea;box-shadow:inset 0 0 0 3px var(--ac)}'
-    +'#pe .pp{display:flex;align-items:center;justify-content:center;width:84%;height:90%;clip-path:polygon(50% 0,92% 20%,100% 100%,0 100%,8% 20%);background:linear-gradient(#fff7e0,#ecd8a4);color:#1c1006;font-family:var(--pf,serif);font-weight:700;font-size:calc(var(--c)*.5);line-height:1}'
-    +'#pe .pp.g{transform:rotate(180deg)}#pe .pp.r{color:#c62828}#pe .pp.m{font-size:calc(var(--c)*.36)}#pe .pp.sm{width:26px;height:28px;font-size:16px}'
+    +'#pe .pe-gw{display:grid;grid-template-columns:calc(var(--c)*9) 16px;grid-template-rows:16px calc(var(--c)*9);font-size:11px;color:var(--sub)}'
+    +'#pe .pe-fl{display:grid;grid-template-columns:repeat(9,1fr)}#pe .pe-rl{display:grid;grid-template-rows:repeat(9,1fr)}'
+    +'#pe .pe-fl div,#pe .pe-rl div{display:flex;align-items:center;justify-content:center}'
+    +'#pe .pe-bd{display:grid;grid-template-columns:repeat(9,1fr);grid-template-rows:repeat(9,1fr);position:relative;border-radius:10px;overflow:hidden;background-color:#edd69e}'
+    +'#pe .pe-c{aspect-ratio:1;border:1px solid rgba(68,42,12,.65);margin:0 -.5px -.5px 0;display:flex;align-items:center;justify-content:center;position:relative;cursor:pointer;container-type:inline-size;user-select:none;-webkit-user-select:none;background:transparent}'
+    +'#pe .pe-c.sel{background:rgba(14,148,160,.32);outline:2px solid var(--ac);z-index:1}'
+    +'#pe .pe-mini{--cs:26px;display:inline-flex}#pe .pe-mini .pc{width:calc(var(--cs)*.92);height:calc(var(--cs)*1.02);font-size:calc(var(--cs)*.4);flex:none}'
     +'#pe .pe-zone{display:flex;flex-wrap:wrap;align-items:center;gap:6px;min-height:46px;padding:6px 10px;border-radius:16px;background:var(--lg-surface-thin);border:1px solid var(--lg-border);cursor:pointer}'
     +'#pe .pe-zl{font-size:11.5px;font-weight:700;color:var(--sub);width:100%}#pe .pe-hint{font-size:12px;color:var(--sub)}'
     +'#pe .pe-bz{border-style:dashed}'
@@ -103,40 +104,51 @@
   }
   const boxN=p=>Math.max(0,POOL[p]-(used()[p]||0));
 
-  function tile(p,s,sm){
-    const pr=BASE(p)!==p;
-    const d=disp(p,s);
-    return'<span class="pp'+(s?' g':'')+(pr?' r':'')+(d.length>1?' m':'')+(sm?' sm':'')+'">'+d+'</span>';
+  function tile(p,s){
+    try{return pcEl(p,s,s===1).outerHTML}catch(e){
+      return'<span class="pc'+(s?' w':'')+'">'+disp(p,s)+'</span>';
+    }
   }
   function handZone(s){
     const chips=HP.filter(p=>(E.h[s][p]||0)>0).map(p=>{
       const on=S&&S.t==='h'&&S.s===s&&S.p===p;
-      return'<button type="button" class="pe-chip'+(on?' on':'')+'" data-hc="'+s+'|'+p+'">'+tile(p,0,1)+'<b>'+E.h[s][p]+'</b></button>';
+      return'<button type="button" class="pe-chip'+(on?' on':'')+'" data-hc="'+s+'|'+p+'"><span class="pe-mini">'+tile(p,0)+'</span><b>'+E.h[s][p]+'</b></button>';
     }).join('');
     return'<div class="pe-zone" data-hz="'+s+'"><span class="pe-zl">'+(s?'後手':'先手')+'の持ち駒</span>'+(chips||'<span class="pe-hint">なし（駒を選んでここをタップで追加）</span>')+'</div>';
   }
   function boxZone(){
     const chips=KIND.map(p=>{
       const n=boxN(p),on=S&&S.t==='x'&&S.p===p;
-      return'<button type="button" class="pe-chip'+(on?' on':'')+(n?'':' z')+'" data-xc="'+p+'">'+tile(p,0,1)+'<b>'+n+'</b></button>';
+      return'<button type="button" class="pe-chip'+(on?' on':'')+(n?'':' z')+'" data-xc="'+p+'"><span class="pe-mini">'+tile(p,0)+'</span><b>'+n+'</b></button>';
     }).join('');
     return'<div class="pe-zone pe-bz" data-bz="1"><span class="pe-zl">駒箱（残りの駒・ここへ置くと盤から外れます）</span>'+chips+'</div>';
   }
   function render(){
     const box=document.getElementById('pe-body');if(!box)return;
-    let g='';
-    for(let x=9;x>=1;x--)g+='<div class="pe-lb">'+x+'</div>';
-    g+='<div></div>';
+    let fl='',rl='',cells='';
+    for(let x=9;x>=1;x--)fl+='<div>'+x+'</div>';
     for(let y=1;y<=9;y++){
+      rl+='<div>'+RANK[y-1]+'</div>';
       for(let x=9;x>=1;x--){
         const c=E.b[y][x];
         const on=S&&S.t==='b'&&S.y===y&&S.x===x;
-        g+='<div class="pe-c'+(on?' sel':'')+'" data-y="'+y+'" data-x="'+x+'">'+(c?tile(c.p,c.s):'')+'</div>';
+        cells+='<div class="pe-c'+(on?' sel':'')+'" data-y="'+y+'" data-x="'+x+'">'+(c?tile(c.p,c.s):'')+'</div>';
       }
-      g+='<div class="pe-lb">'+RANK[y-1]+'</div>';
     }
-    box.innerHTML='<div class="pe-wrap">'+handZone(1)+'<div class="pe-grid">'+g+'</div>'+handZone(0)+boxZone()
+    box.innerHTML='<div class="pe-wrap">'+handZone(1)
+      +'<div class="pe-gw"><div class="pe-fl">'+fl+'</div><div></div><div class="pe-bd">'+cells+'</div><div class="pe-rl">'+rl+'</div></div>'
+      +handZone(0)+boxZone()
       +'<div class="pe-tip">駒をタップで選択 → 別のマスで移動。選択中に同じ駒をもう一度タップすると、成り→相手の駒→相手の成りの順に変わり、最後に選択解除。持ち駒や駒箱の駒もタップで選び、盤上へ置けます。</div></div>';
+    try{
+      const ref=document.getElementById('bd'),mine=box.querySelector('.pe-bd');
+      if(ref&&mine){
+        const cs=getComputedStyle(ref);
+        if(cs.backgroundImage&&cs.backgroundImage!=='none')mine.style.backgroundImage=cs.backgroundImage;
+        if(cs.backgroundColor)mine.style.backgroundColor=cs.backgroundColor;
+        mine.style.boxShadow=cs.boxShadow;
+        mine.style.borderRadius=cs.borderRadius;
+      }
+    }catch(e){}
     const t=document.getElementById('pe-turn');
     if(t)t.textContent='手番：'+(E.side?'後手':'先手');
     const m=document.getElementById('pe-menu');
