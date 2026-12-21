@@ -103,6 +103,10 @@
     return u;
   }
   const boxN=p=>Math.max(0,POOL[p]-(used()[p]||0));
+  function capture(c,s){
+    const kind=BASE(c.p);
+    if(kind!=='玉')E.h[s][kind]=(E.h[s][kind]||0)+1;
+  }
 
   function tile(p,s){
     try{return pcEl(p,s,s===1).outerHTML}catch(e){
@@ -138,7 +142,7 @@
     box.innerHTML='<div class="pe-wrap">'+handZone(1)
       +'<div class="pe-gw"><div class="pe-fl">'+fl+'</div><div></div><div class="pe-bd">'+cells+'</div><div class="pe-rl">'+rl+'</div></div>'
       +handZone(0)+boxZone()
-      +'<div class="pe-tip">駒をタップで選択 → 別のマスで移動。選択中に同じ駒をもう一度タップすると、成り→相手の駒→相手の成りの順に変わり、最後に選択解除。持ち駒や駒箱の駒もタップで選び、盤上へ置けます。</div></div>';
+      +'<div class="pe-tip">駒をタップで選択 → 別のマスで移動（相手の駒の上なら取って持ち駒に）。選択中に同じ駒をもう一度タップすると、成り・向きが1段階変わって選択解除（自分の通常→自分のなり→相手の通常→相手のなり）。持ち駒や駒箱の駒もタップで選び、盤上へ置けます。</div></div>';
     try{
       const ref=document.getElementById('bd'),mine=box.querySelector('.pe-bd');
       if(ref&&mine){
@@ -158,43 +162,46 @@
   }
 
   function cycle(){
-    const o=S.orig,b=BASE(o.p),pr=PRO(b);
-    const ring=[{p:b,s:o.s}];
-    if(pr)ring.push({p:pr,s:o.s});
-    ring.push({p:b,s:1-o.s});
-    if(pr)ring.push({p:pr,s:1-o.s});
-    const i0=ring.findIndex(r=>r.p===o.p&&r.s===o.s);
-    S.k++;
-    if(S.k>=ring.length){
-      E.b[S.y][S.x]={p:o.p,s:o.s};
-      S=null;
-    }else{
-      const r=ring[(i0+S.k)%ring.length];
-      E.b[S.y][S.x]={p:r.p,s:r.s};
-    }
+    const c=E.b[S.y][S.x];
+    const b=BASE(c.p),pr=PRO(b);
+    const ring=[{p:b,s:c.s}];
+    if(pr)ring.push({p:pr,s:c.s});
+    ring.push({p:b,s:1-c.s});
+    if(pr)ring.push({p:pr,s:1-c.s});
+    const i0=ring.findIndex(r=>r.p===c.p&&r.s===c.s);
+    const r=ring[(i0+1)%ring.length];
+    E.b[S.y][S.x]={p:r.p,s:r.s};
+    S=null;
     render();
   }
   function tapCell(y,x){
     MENU=false;
     const c=E.b[y][x];
     if(!S){
-      if(c)S={t:'b',y,x,k:0,orig:{p:c.p,s:c.s}};
+      if(c)S={t:'b',y,x};
       render();return;
     }
     if(S.t==='b'){
       if(S.y===y&&S.x===x){cycle();return}
       const a=E.b[S.y][S.x];
-      E.b[y][x]=a;
-      E.b[S.y][S.x]=c||null;
+      if(c&&c.s!==a.s){
+        capture(c,a.s);
+        E.b[y][x]=a;
+        E.b[S.y][S.x]=null;
+      }else{
+        E.b[y][x]=a;
+        E.b[S.y][S.x]=c||null;
+      }
       S=null;render();return;
     }
     const p=S.p,s=S.t==='h'?S.s:0;
     if(S.t==='h'){
       if(!(E.h[S.s][p]>0)){S=null;render();return}
       E.h[S.s][p]--;
-    }else if(boxN(p)<=0&&!(c&&BASE(c.p)===p)){
+    }else if(boxN(p)<=0&&!(c&&c.s===s&&BASE(c.p)===p)){
       tt(p+'は駒箱にありません');S=null;render();return;
     }
+    if(c&&c.s!==s)capture(c,s);
     E.b[y][x]={p,s};
     S=null;render();
   }
@@ -313,13 +320,29 @@
     };
   }
 
+  const FABIC={
+    fa6:['AIと対局','<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="2"/><rect x="9" y="9" width="6" height="6"/><path d="M9 2v2M15 2v2M9 20v2M15 20v2M2 9h2M2 15h2M20 9h2M20 15h2"/></svg>'],
+    fa7:['局面を作成','<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="13" height="13" rx="1.5"/><path d="M3 7.3h13M3 11.7h13M7.3 3v13M11.7 3v13"/><path d="M13 20.5l.8-3.3 6.7-6.7 2.5 2.5-6.7 6.7z"/></svg>']
+  };
+  function fixFab(){
+    let done=true;
+    Object.keys(FABIC).forEach(id=>{
+      const b=document.getElementById(id);
+      if(!b){done=false;return}
+      if(b.dataset.fx)return;
+      b.innerHTML='<span>'+FABIC[id][1]+'</span>'+FABIC[id][0];
+      b.dataset.fx='1';
+    });
+    return done;
+  }
   const fa4=document.getElementById('fa4');
   if(fa4&&!document.getElementById('fa7')){
     const c=fa4.cloneNode(true);
     c.id='fa7';
-    const sp=c.querySelectorAll('span');
-    if(sp.length){sp[sp.length-1].textContent='局面を作成';if(sp.length>1)sp[0].textContent='☖'}else c.textContent='局面を作成';
     c.onclick=()=>{if(typeof fabClose==='function')fabClose();openEd(init())};
     fa4.parentNode.insertBefore(c,fa4.nextSibling);
   }
+  fixFab();
+  let tries=0;
+  const iv=setInterval(()=>{tries++;if(fixFab()||tries>40)clearInterval(iv)},500);
 })();
