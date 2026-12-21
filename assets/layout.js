@@ -26,51 +26,170 @@
   }catch(x){}
 
   // ===== AI対局モード =====
-  const PL={on:false,over:false,me:0,ms:1000,think:false,tok:0,g:null,tm:null,saved:null};
-  try{const v=+localStorage.getItem('pl_ms');if(v>=300)PL.ms=v}catch(x){}
+  const PL_KEY='pl_cfg_v1';
+  const PL_DEF={side:'0',hcp:'even',timeMin:0,byoSec:0,mode:'movetime',sec:1,depth:10,nodes:100000,skill:20,th:0};
+  const PL_HCP=[
+    ['even','平手',[]],
+    ['kyo','香落ち',[[1,1]]],
+    ['kaku','角落ち',[[2,2]]],
+    ['hisha','飛車落ち',[[2,8]]],
+    ['hishakyo','飛香落ち',[[2,8],[1,1]]],
+    ['2mai','二枚落ち',[[2,8],[2,2]]],
+    ['4mai','四枚落ち',[[2,8],[2,2],[1,1],[1,9]]],
+    ['6mai','六枚落ち',[[2,8],[2,2],[1,1],[1,9],[1,2],[1,8]]],
+    ['8mai','八枚落ち',[[2,8],[2,2],[1,1],[1,9],[1,2],[1,8],[1,3],[1,7]]]
+  ];
+  const PL={on:false,over:false,starting:false,me:0,think:false,tok:0,g:null,tm:null,saved:null,cfg:Object.assign({},PL_DEF),clk:{on:false,rem:[0,0],byo:0,byoLeft:0,last:0,node:null}};
+  try{
+    const d=JSON.parse(localStorage.getItem(PL_KEY)||'{}');
+    PL.cfg=Object.assign({},PL_DEF,d);
+    const oldMs=+localStorage.getItem('pl_ms');
+    if(!d.sec&&oldMs>=300)PL.cfg.sec=oldMs/1000;
+  }catch(x){}
+  const plSaveCfg=()=>{try{localStorage.setItem(PL_KEY,JSON.stringify(PL.cfg))}catch(x){}};
   const plSleep=ms=>new Promise(r=>setTimeout(r,ms));
   const plCss=document.createElement('style');
   plCss.textContent='body.pl-on #ang,body.pl-on #anr,body.pl-on #lp-ang,body.pl-on #lp-anr,body.pl-on #ba,body.pl-on #tb,body.pl-on .mv .jb,body.pl-on .mv .dot,body.pl-on .arw{display:none!important}'
-    +'#pl-bar{position:fixed;top:66px;left:50%;transform:translateX(-50%);z-index:15;display:none;align-items:center;gap:6px;padding:5px 8px 5px 14px;border-radius:999px;background:var(--lg-surface-strong);backdrop-filter:var(--lg-blur);-webkit-backdrop-filter:var(--lg-blur);border:1px solid var(--lg-border);box-shadow:var(--lg-shadow);font-size:12px;font-weight:600;color:var(--fg);white-space:nowrap}'
-    +'body.pl-on #pl-bar{display:flex}#pl-bar .ab{margin:0}';
+    +'#pl-bar{position:fixed;top:66px;left:50%;transform:translateX(-50%);z-index:15;display:none;flex-wrap:wrap;justify-content:center;align-items:center;gap:6px;max-width:calc(100vw - 24px);padding:5px 8px 5px 14px;border-radius:20px;background:var(--lg-surface-strong);backdrop-filter:var(--lg-blur);-webkit-backdrop-filter:var(--lg-blur);border:1px solid var(--lg-border);box-shadow:var(--lg-shadow);font-size:12px;font-weight:600;color:var(--fg)}'
+    +'body.pl-on #pl-bar{display:flex}#pl-bar .ab{margin:0}#pl-clk{font-variant-numeric:tabular-nums;padding:2px 8px;border-radius:999px;background:var(--lg-surface-thin);border:1px solid var(--lg-border);display:none}#pl-clk.on{display:inline-block}#pl-clk.low{color:#e53935;border-color:rgba(229,57,53,.5)}'
+    +'.pl-sec{font-size:12px;font-weight:700;color:var(--ac);padding:10px 22px 2px!important;cursor:default!important;background:transparent!important}.pl-note{font-size:11.5px;color:var(--sub);padding:2px 22px 6px!important;cursor:default!important;background:transparent!important;line-height:1.5}';
   document.head.appendChild(plCss);
   const plBar=document.createElement('div');
   plBar.id='pl-bar';
-  plBar.innerHTML='<span id="pl-st"></span><button type="button" class="ab sm" id="pl-undo">待った</button><button type="button" class="ab sm" id="pl-res">投了</button><button type="button" class="ab sm" id="pl-end">終了</button>';
+  plBar.innerHTML='<span id="pl-st"></span><span id="pl-clk"></span><button type="button" class="ab sm" id="pl-cfg">設定</button><button type="button" class="ab sm" id="pl-undo">待った</button><button type="button" class="ab sm" id="pl-res">投了</button><button type="button" class="ab sm" id="pl-end">終了</button>';
   document.body.appendChild(plBar);
   const plSt=t=>{const e=document.getElementById('pl-st');if(e)e.textContent=t};
+  const plFmtMs=ms=>{const s=Math.max(0,Math.ceil(ms/1000)),m=Math.floor(s/60),r=s%60;return m+':'+String(r).padStart(2,'0')};
+
+  function plRenderClk(){
+    const e=document.getElementById('pl-clk');if(!e)return;
+    const c=PL.clk;
+    if(!c.on){e.className='';e.textContent='';return}
+    const side=cur?getSt(cur).side:0;
+    const fmtSide=s=>{
+      if(c.rem[s]>0)return plFmtMs(c.rem[s]);
+      if(c.byo>0)return'秒'+(s===side?Math.max(0,Math.ceil(c.byoLeft/1000)):Math.round(c.byo/1000));
+      return'0:00';
+    };
+    const low=(c.rem[side]<=0&&c.byo>0&&c.byoLeft<=10000)||(c.rem[side]>0&&c.rem[side]<=10000&&c.byo===0);
+    e.className='on'+(low?' low':'');
+    e.textContent='先 '+fmtSide(0)+' / 後 '+fmtSide(1);
+  }
+  function plResetClk(){
+    const m=Math.max(0,Number(PL.cfg.timeMin)||0),b=Math.max(0,Number(PL.cfg.byoSec)||0);
+    PL.clk={on:(m>0||b>0),rem:[m*60000,m*60000],byo:b*1000,byoLeft:b*1000,last:Date.now(),node:cur};
+    plRenderClk();
+  }
+  function plTickClk(){
+    const c=PL.clk;
+    if(!c.on||PL.over||PL.starting||!EN.ready)return false;
+    const now=Date.now();
+    if(c.node!==cur){c.node=cur;c.byoLeft=c.byo;c.last=now;plRenderClk();return false}
+    const dt=Math.max(0,now-c.last);c.last=now;
+    const side=getSt(cur).side;
+    if(c.rem[side]>0){
+      c.rem[side]=Math.max(0,c.rem[side]-dt);
+      if(c.rem[side]===0&&c.byo>0)c.byoLeft=c.byo;
+    }else if(c.byo>0){
+      c.byoLeft=Math.max(0,c.byoLeft-dt);
+    }
+    plRenderClk();
+    const out=c.rem[side]<=0&&(c.byo===0||c.byoLeft<=0);
+    if(out){
+      if(side===PL.me)plFinish('時間切れです。AIの勝ちです');
+      else plFinish('AIが時間切れです。あなたの勝ちです');
+      return true;
+    }
+    return false;
+  }
+
+  async function plApplyEngOpts(){
+    if(!EN.ready||!EN.yn)return;
+    try{
+      if(EN.busy){EN.yn.postMessage('stop');for(let i=0;i<30&&EN.busy;i++)await plSleep(100)}
+      EN.yn.postMessage('setoption name MultiPV value 1');
+      EN.yn.postMessage('setoption name SkillLevel value '+Math.max(0,Math.min(20,Math.round(Number(PL.cfg.skill)||20))));
+      const th=Math.round(Number(PL.cfg.th)||0);
+      if(th>0)EN.yn.postMessage('setoption name Threads value '+th);
+      await new Promise(res=>{
+        const to=setTimeout(()=>{EN.w=null;res()},2500);
+        EN.w=l=>{if(l.startsWith('readyok')){clearTimeout(to);EN.w=null;res()}};
+        EN.yn.postMessage('isready');
+      });
+    }catch(x){}
+  }
+  function plRestoreEngOpts(){
+    if(!EN.ready||!EN.yn)return;
+    try{
+      EN.yn.postMessage('setoption name SkillLevel value 20');
+      if(typeof ST!=='undefined'){
+        EN.yn.postMessage('setoption name Threads value '+ST.th);
+        EN.yn.postMessage('setoption name MultiPV value '+ST.mpv);
+      }
+      EN.yn.postMessage('isready');
+    }catch(x){}
+  }
+
+  function plBuildHandicap(code){
+    const st=init();
+    const h=PL_HCP.find(x=>x[0]===code);
+    if(!h||!h[2].length)return{st,setup:null,label:'平手'};
+    h[2].forEach(p=>{st.b[p[0]][p[1]]=null});
+    st.side=1;
+    const c=[];
+    for(let y=1;y<=9;y++)for(let x=1;x<=9;x++){const k=st.b[y][x];if(k)c.push([y,x,k.p,k.s])}
+    return{st,setup:{c,h:[{},{}],side:1},label:h[1]};
+  }
 
   function plEnd(silent){
     const was=PL.on;
-    PL.on=false;PL.think=false;PL.tok++;
+    PL.on=false;PL.think=false;PL.starting=false;PL.tok++;
     clearInterval(PL.tm);
     try{if(EN.busy)EN.yn.postMessage('stop')}catch(x){}
+    plRestoreEngOpts();
     if(PL.saved){EN.auto=PL.saved.auto;EN.off=PL.saved.off;PL.saved=null}
     document.body.classList.remove('pl-on');
     if(was&&!silent){toast('AI対局を終了しました');try{rGame()}catch(x){}}
   }
   function plFinish(msg){
     PL.over=true;PL.think=false;
+    try{if(EN.busy)EN.yn.postMessage('stop')}catch(x){}
     plSt(msg);
     try{cur.c=(cur.c?cur.c+'\n':'')+msg;save();rGame()}catch(x){}
     sheet([[msg,()=>{}],['AI対局を終了する',()=>plEnd()]]);
   }
+  function plGoCommand(aiSide){
+    const c=PL.cfg;
+    if(c.mode==='depth')return{cmd:'go depth '+Math.max(1,Math.min(40,Math.round(Number(c.depth)||10))),to:90000};
+    if(c.mode==='nodes')return{cmd:'go nodes '+Math.max(100,Math.round(Number(c.nodes)||100000)),to:90000};
+    if(c.mode==='clock'&&PL.clk.on){
+      const b=Math.max(0,Math.round(PL.clk.rem[0])),w=Math.max(0,Math.round(PL.clk.rem[1])),byo=Math.max(0,Math.round(PL.clk.byo));
+      return{cmd:'go btime '+b+' wtime '+w+' byoyomi '+byo,to:Math.max(30000,(aiSide?w:b)+byo+15000)};
+    }
+    let ms=Math.max(200,Math.round((Number(c.sec)||1)*1000));
+    if(PL.clk.on){
+      const avail=PL.clk.rem[aiSide]+(PL.clk.rem[aiSide]>0?PL.clk.byo:PL.clk.byoLeft);
+      if(avail>600)ms=Math.min(ms,Math.max(200,Math.round(avail-500)));
+    }
+    return{cmd:'go movetime '+ms,to:ms+20000};
+  }
   async function plThink(){
     PL.think=true;
-    const tok=++PL.tok,node=cur;
+    const tok=++PL.tok,node=cur,aiSide=1-PL.me;
     plSt('AI思考中…');
     try{
       EN.pend=false;
       if(EN.busy){EN.yn.postMessage('stop');for(let i=0;i<40&&EN.busy;i++)await plSleep(100)}
-      if(!PL.on||tok!==PL.tok||cur!==node)return;
+      if(!PL.on||tok!==PL.tok||cur!==node||PL.over)return;
       EN.busy=true;EN.node=null;EN.live=null;EN.t0=Date.now();
+      const gcmd=plGoCommand(aiSide);
       const b=await new Promise(res=>{
-        const to=setTimeout(()=>{EN.w=null;res(null)},PL.ms+20000);
+        const to=setTimeout(()=>{EN.w=null;res(null)},gcmd.to);
         EN.w=l=>{if(l.startsWith('bestmove')){clearTimeout(to);EN.w=null;res(l.split(' ')[1])}};
         EN.yn.postMessage('position sfen '+toSfen(getSt(node),dep(node)+1));
-        EN.yn.postMessage('go movetime '+PL.ms);
+        EN.yn.postMessage(gcmd.cmd);
       });
-      if(!PL.on||tok!==PL.tok||cur!==node)return;
+      if(!PL.on||tok!==PL.tok||cur!==node||PL.over)return;
       if(b===null){PL.over=true;plSt('AIが応答しません');toast('AIが応答しません。エンジンを確認してください');return}
       if(b==='resign'){plFinish('AIが投了しました。あなたの勝ちです');return}
       if(b==='win'){plFinish('AIが入玉宣言勝ちを宣言しました');return}
@@ -88,55 +207,152 @@
   function plTick(){
     if(!PL.on)return;
     if(g!==PL.g){plEnd(true);return}
-    if(view!=='game'||PL.over||PL.think)return;
+    if(view!=='game'||PL.over||PL.starting)return;
+    if(plTickClk())return;
+    if(PL.think)return;
     const st=getSt(cur);
     if(st.side===PL.me){plSt('あなたの番（'+(PL.me?'後手':'先手')+'）');return}
     plThink();
   }
-  function plStart(me){
+  async function plStart(me){
     if(PL.on)plEnd(true);
-    if(AX.on)axStop('自動探索を停止しました');
-    PL.me=me;PL.over=false;PL.think=false;PL.g=g;
+    if(typeof AX!=='undefined'&&AX.on)axStop('自動探索を停止しました');
+    PL.me=me;PL.over=false;PL.think=false;PL.starting=true;PL.g=g;
     PL.saved={auto:EN.auto,off:EN.off};
     EN.auto=false;EN.off=true;EN.batch=null;
     PL.on=true;
+    const tok=++PL.tok;
     flip=(me===1);sel=null;open=null;
     document.body.classList.add('pl-on');
+    plResetClk();
+    try{rGame()}catch(x){}
+    if(!EN.ready){
+      plSt('エンジン起動中…');
+      toast('エンジンを自動起動しています…');
+      try{
+        if(typeof enStart==='function')await enStart();
+      }catch(x){}
+      if(!PL.on||tok!==PL.tok)return;
+      EN.auto=false;EN.off=true;
+      if(!EN.ready){
+        plEnd(true);
+        toast('エンジンを起動できませんでした（エンジン設定を確認してください）');
+        return;
+      }
+    }
+    plSt('対局設定を反映中…');
+    await plApplyEngOpts();
+    if(!PL.on||tok!==PL.tok)return;
+    PL.starting=false;
+    PL.clk.last=Date.now();PL.clk.node=cur;
     plSt('AI対局を開始しました');
     clearInterval(PL.tm);
-    PL.tm=setInterval(plTick,300);
-    try{rGame()}catch(x){}
+    PL.tm=setInterval(plTick,250);
+    plTick();
   }
-  function plGo(me,home){
-    if(!EN.ready){toast('先にエンジンを起動してください（エンジン設定）');return}
+  function plGo(home,fromCurrent){
     if(typeof TR!=='undefined'&&TR&&TR.on){toast('手順練習中は対局できません');return}
-    if(home||view!=='game'){
-      const o=mkGame('AI対局 '+fmt(Date.now()));
-      openGame(o);save();
+    const me=PL.cfg.side==='r'?(Math.random()<0.5?0:1):Number(PL.cfg.side)||0;
+    if(home||!fromCurrent||view!=='game'){
+      const h=plBuildHandicap(PL.cfg.hcp);
+      const ttl='AI対局'+(h.setup?'（'+h.label+'）':'')+' '+fmt(Date.now());
+      const o=mkGame(ttl);
+      if(h.setup)o.root.setup=h.setup;
+      openGame(o);
+      if(h.setup){o.root.st=h.st;cur=o.root;sel=null;open=null}
+      save();
     }
     plStart(me);
   }
-  function plMs(me,home){
-    sheet([['0.5秒（弱め）',500],['1秒',1000],['3秒',3000],['10秒（強め）',10000]].map(a=>[a[0]+(PL.ms===a[1]?'　✓':''),()=>{
-      PL.ms=a[1];
-      try{localStorage.setItem('pl_ms',String(a[1]))}catch(x){}
-      plGo(me,home);
-    }]));
+  function plOpenDlg(home,inGame){
+    const c=PL.cfg;
+    const canCur=!home&&!inGame&&view==='game';
+    const ov=document.createElement('div');ov.className='ov';
+    const sh=document.createElement('div');sh.className='sh';sh.style.cssText='max-height:86vh;overflow:auto';
+    const hcpOpts=PL_HCP.map(h=>'<option value="'+h[0]+'"'+(c.hcp===h[0]?' selected':'')+'>'+h[1]+'</option>').join('');
+    const timeOpts=[[0,'なし（無制限）'],[1,'1分'],[3,'3分'],[5,'5分'],[10,'10分'],[15,'15分'],[30,'30分'],[60,'60分']].map(a=>'<option value="'+a[0]+'"'+(Number(c.timeMin)===a[0]?' selected':'')+'>'+a[1]+'</option>').join('');
+    const byoOpts=[[0,'なし'],[10,'10秒'],[20,'20秒'],[30,'30秒'],[60,'60秒']].map(a=>'<option value="'+a[0]+'"'+(Number(c.byoSec)===a[0]?' selected':'')+'>'+a[1]+'</option>').join('');
+    const skillOpts=[[20,'20（最強）'],[18,'18'],[15,'15（強め）'],[12,'12'],[10,'10（普通）'],[7,'7'],[5,'5（弱め）'],[3,'3'],[0,'0（入門）']].map(a=>'<option value="'+a[0]+'"'+(Number(c.skill)===a[0]?' selected':'')+'>'+a[1]+'</option>').join('');
+    const maxTh=Math.max(16,navigator.hardwareConcurrency||8);
+    sh.innerHTML='<div style="font-weight:700;padding:10px 22px">'+(inGame?'AI対局のエンジン設定':'AIと対局：設定')+'</div>'
+      +(inGame?'':'<div class="pl-sec">対局ルール</div><div class="st" style="padding:0 12px">'
+        +(canCur?'<label><span>開始局面</span><select id="pl-from"><option value="cur" selected>いまの局面から</option><option value="new">新規対局（平手・駒落ち）</option></select></label>':'')
+        +'<label><span>あなたの手番</span><select id="pl-side"><option value="0"'+(c.side==='0'?' selected':'')+'>先手（下手）</option><option value="1"'+(c.side==='1'?' selected':'')+'>後手（上手）</option><option value="r"'+(c.side==='r'?' selected':'')+'>ランダム</option></select></label>'
+        +'<label id="pl-hcpr"><span>駒落ち</span><select id="pl-hcp">'+hcpOpts+'</select></label>'
+        +'<label><span>持ち時間</span><select id="pl-tmin">'+timeOpts+'</select></label>'
+        +'<label><span>秒読み</span><select id="pl-byo">'+byoOpts+'</select></label>'
+        +'</div><div class="pl-note">※ 駒落ちは上手（後手側）の駒を落とし、上手から指し始めます。</div>')
+      +'<div class="pl-sec">対局時のエンジン設定</div><div class="st" style="padding:0 12px">'
+      +'<label><span>思考の制限</span><select id="pl-mode">'
+        +'<option value="movetime"'+(c.mode==='movetime'?' selected':'')+'>思考時間（秒）</option>'
+        +'<option value="depth"'+(c.mode==='depth'?' selected':'')+'>探索の深さ（手）</option>'
+        +'<option value="nodes"'+(c.mode==='nodes'?' selected':'')+'>探索ノード数</option>'
+        +'<option value="clock"'+(c.mode==='clock'?' selected':'')+'>持ち時間まかせ</option>'
+      +'</select></label>'
+      +'<label id="pl-vr"><span id="pl-vl">思考時間（秒）</span><input type="number" id="pl-val" step="0.5" min="0.2"></label>'
+      +'<label><span>AIの強さ（SkillLevel）</span><select id="pl-sk">'+skillOpts+'</select></label>'
+      +'<label><span>スレッド数（0=解析設定と同じ）</span><input type="number" id="pl-th" min="0" max="'+maxTh+'" value="'+(Number(c.th)||0)+'"></label>'
+      +'</div>'
+      +(!EN.ready&&!inGame?'<div class="pl-note">※ エンジン未起動です。「対局を開始」を押すと自動で起動します。</div>':'')
+      +'<div class="ok" id="pl-ok">'+(inGame?'設定を反映':'対局を開始')+'</div>'
+      +'<div id="pl-cancel" style="color:var(--sub);text-align:center">キャンセル</div>';
+    ov.appendChild(sh);
+    ov.onclick=e=>{if(e.target===ov)ov.remove()};
+    document.body.appendChild(ov);
+
+    const mEl=sh.querySelector('#pl-mode'),vRow=sh.querySelector('#pl-vr'),vLab=sh.querySelector('#pl-vl'),vIn=sh.querySelector('#pl-val');
+    const syncMode=()=>{
+      const m=mEl.value;
+      if(m==='clock'){vRow.style.display='none';return}
+      vRow.style.display='';
+      if(m==='depth'){vLab.textContent='探索の深さ（1〜40）';vIn.step='1';vIn.min='1';vIn.max='40';vIn.value=c.depth}
+      else if(m==='nodes'){vLab.textContent='探索ノード数';vIn.step='10000';vIn.min='100';vIn.max='50000000';vIn.value=c.nodes}
+      else{vLab.textContent='思考時間（秒）';vIn.step='0.5';vIn.min='0.2';vIn.max='120';vIn.value=c.sec}
+    };
+    mEl.onchange=syncMode;
+    syncMode();
+
+    const fromEl=sh.querySelector('#pl-from'),hcpRow=sh.querySelector('#pl-hcpr');
+    if(fromEl&&hcpRow){
+      const syncFrom=()=>{hcpRow.style.display=fromEl.value==='cur'?'none':''};
+      fromEl.onchange=syncFrom;
+      syncFrom();
+    }
+
+    sh.querySelector('#pl-cancel').onclick=()=>ov.remove();
+    sh.querySelector('#pl-ok').onclick=async()=>{
+      if(!inGame){
+        c.side=sh.querySelector('#pl-side').value;
+        c.hcp=sh.querySelector('#pl-hcp').value;
+        c.timeMin=Number(sh.querySelector('#pl-tmin').value)||0;
+        c.byoSec=Number(sh.querySelector('#pl-byo').value)||0;
+      }
+      c.mode=mEl.value;
+      const v=Number(vIn.value);
+      if(c.mode==='depth')c.depth=Math.max(1,Math.min(40,Math.round(v||10)));
+      else if(c.mode==='nodes')c.nodes=Math.max(100,Math.round(v||100000));
+      else if(c.mode==='movetime')c.sec=Math.max(0.2,Math.min(120,v||1));
+      c.skill=Math.max(0,Math.min(20,Math.round(Number(sh.querySelector('#pl-sk').value)||20)));
+      c.th=Math.max(0,Math.min(maxTh,Math.round(Number(sh.querySelector('#pl-th').value)||0)));
+      plSaveCfg();
+      const fromCur=fromEl?fromEl.value==='cur':false;
+      ov.remove();
+      if(inGame){
+        await plApplyEngOpts();
+        toast('対局のエンジン設定を反映しました');
+      }else{
+        plGo(home,fromCur);
+      }
+    };
   }
-  function plAsk(home){
-    sheet([
-      ['AIと対局：先手で指す',()=>plMs(0,home)],
-      ['AIと対局：後手で指す',()=>plMs(1,home)],
-      ['AIと対局：手番ランダム',()=>plMs(Math.random()<0.5?0:1,home)]
-    ]);
-  }
+  document.getElementById('pl-cfg').onclick=()=>{if(PL.on)plOpenDlg(false,true)};
   document.getElementById('pl-end').onclick=()=>plEnd();
   document.getElementById('pl-res').onclick=()=>{
     if(PL.over){plEnd();return}
     sheet([['本当に投了する',()=>plFinish('あなたが投了しました。AIの勝ちです')],['キャンセル',()=>{}]]);
   };
   document.getElementById('pl-undo').onclick=()=>{
-    if(!PL.on||PL.think||PL.over){toast('いまは待ったできません');return}
+    if(!PL.on||PL.think||PL.over||PL.starting){toast('いまは待ったできません');return}
     if(getSt(cur).side!==PL.me){toast('あなたの番のときだけ待ったできます');return}
     if(!(cur.par&&cur.par.par)){toast('これ以上戻せません');return}
     cur=cur.par.par;sel=null;open=null;
@@ -145,7 +361,7 @@
   if(typeof tap==='function'){
     const oTap=tap;
     window.tap=function(x,y){
-      if(PL.on&&!PL.over&&getSt(cur).side!==PL.me){toast('AIの番です');return}
+      if(PL.on&&!PL.over&&(PL.starting||getSt(cur).side!==PL.me)){toast(PL.starting?'エンジン起動中です':'AIの番です');return}
       return oTap.apply(this,arguments);
     };
   }
@@ -155,7 +371,7 @@
     c.id='fa6';
     const sp=c.querySelectorAll('span');
     if(sp.length){sp[sp.length-1].textContent='AIと対局';if(sp.length>1)sp[0].textContent='☗'}else c.textContent='AIと対局';
-    c.onclick=()=>{if(typeof fabClose==='function')fabClose();plAsk(true)};
+    c.onclick=()=>{if(typeof fabClose==='function')fabClose();plOpenDlg(true,false)};
     fa4.parentNode.insertBefore(c,fa4.nextSibling);
   }
 
@@ -190,7 +406,7 @@
             items=items.filter(i=>!/^(区分|フォルダへ|ごみ箱へ)/.test(String(i[0])))
               .map(i=>String(i[0]).indexOf('設定（')===0?['設定（手の判定）',i[1],i[2]]:i);
             const ix=items.findIndex(i=>i&&String(i[0]).indexOf('設定（')===0);
-            items.splice(ix+1,0,PL.on?['AI対局を終了',()=>plEnd()]:['AIと対局',()=>plAsk(false)]);
+            items.splice(ix+1,0,PL.on?['AI対局を終了',()=>plEnd()]:['AIと対局',()=>plOpenDlg(false,false)]);
           }
         }catch(x){}
         return oSheet.call(this,items);
