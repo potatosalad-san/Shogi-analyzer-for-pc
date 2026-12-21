@@ -4,17 +4,17 @@
   if(typeof init!=='function'||typeof mkGame!=='function'||typeof openGame!=='function')return;
   const KIND=['歩','香','桂','銀','金','角','飛','玉'];
   const HP=KIND.slice(0,7);
-  const MAX={'歩':18,'香':4,'桂':4,'銀':4,'金':4,'角':2,'飛':2,'玉':2};
+  const POOL={'歩':18,'香':4,'桂':4,'銀':4,'金':4,'角':2,'飛':2,'玉':2};
   const PRO=p=>{try{return P[p]}catch(e){return undefined}};
   const BASE=p=>{try{return U[p]||p}catch(e){return p}};
-  const PROMOTED=['歩','香','桂','銀','角','飛'].map(PRO).filter(Boolean);
-  const disp=c=>c.p==='玉'?(c.s?'玉':'王'):c.p;
+  const disp=(p,s)=>p==='玉'?(s?'玉':'王'):p;
+  const RANK='一二三四五六七八九';
   const tt=m=>{if(typeof toast==='function')toast(m)};
 
   function cp(st){
     const b=[];
     for(let y=0;y<10;y++){b.push([]);for(let x=0;x<10;x++){const c=st.b[y]&&st.b[y][x];b[y].push(c?{p:c.p,s:c.s?1:0}:null)}}
-    return{b,h:[Object.assign({},st.h[0]),Object.assign({},st.h[1])],side:st.side?1:0,tool:null};
+    return{b,h:[Object.assign({},st.h[0]),Object.assign({},st.h[1])],side:st.side?1:0};
   }
   function toSetup(E){
     const c=[];
@@ -44,125 +44,229 @@
       if(c.p==='玉')kings[c.s]++;
       if(c.p==='歩'){const k=c.s+'-'+x;pawns[k]=(pawns[k]||0)+1;if(pawns[k]>1)return'二歩になっています（'+x+'筋）'}
       const last=c.s?9:1,last2=c.s?8:2;
-      if((c.p==='歩'||c.p==='香')&&y===last)return'行き所のない駒があります（'+x+'筋'+y+'段）';
-      if(c.p==='桂'&&(y===last||y===last2))return'行き所のない駒があります（'+x+'筋'+y+'段）';
+      if((c.p==='歩'||c.p==='香')&&y===last)return'行き所のない駒があります（'+x+'筋'+RANK[y-1]+'段）';
+      if(c.p==='桂'&&(y===last||y===last2))return'行き所のない駒があります（'+x+'筋'+RANK[y-1]+'段）';
     }
     for(const s of[0,1])HP.forEach(p=>add(p,E.h[s][p]||0));
-    if(kings[0]!==1||kings[1]!==1)return'玉と王を、それぞれ1枚ずつ置いてください';
-    for(const k of KIND)if((cnt[k]||0)>MAX[k])return k+'が多すぎます（最大'+MAX[k]+'枚）';
+    if(kings[1]!==1)return'後手の玉を1枚置いてください';
+    if(kings[0]>1)return'先手の王は1枚までです';
+    for(const k of KIND)if((cnt[k]||0)>POOL[k])return k+'が多すぎます（最大'+POOL[k]+'枚）';
     return null;
   }
 
   const css=document.createElement('style');
   css.textContent='#pe{position:fixed;inset:0;z-index:70;display:flex;flex-direction:column;background:var(--bg);color:var(--fg);padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}'
-    +'#pe .pe-top{display:flex;align-items:center;gap:8px;padding:10px 14px;flex:none;border-bottom:1px solid var(--ln)}#pe .pe-top b{flex:1;font-size:17px}'
-    +'#pe .pe-body{flex:1;min-height:0;overflow:auto;padding:8px 12px 24px;display:flex;flex-direction:column;align-items:center;gap:8px}'
-    +'#pe .pe-in{width:100%;max-width:520px;display:flex;flex-direction:column;gap:8px}'
-    +'#pe .pe-bd{--c:min(10.4vw,5.2vh,48px);display:grid;grid-template-columns:repeat(9,var(--c));grid-auto-rows:var(--c);align-self:center;border:2px solid #6b4b1f;border-radius:6px;overflow:hidden;background:#edd69e}'
-    +'#pe .pe-c{border:1px solid rgba(68,42,12,.6);margin:0 -.5px -.5px 0;display:flex;align-items:center;justify-content:center;font-size:calc(var(--c)*.5);font-family:var(--pf,serif);color:#1c1006;cursor:pointer;position:relative;user-select:none}'
-    +'#pe .pe-c.g{transform:none}#pe .pe-c .pp{display:block;line-height:1}#pe .pe-c .pp.g{transform:rotate(180deg)}#pe .pe-c .pp.r{color:#c62828}#pe .pe-c .pp.m{font-size:.78em}'
-    +'#pe .pe-hands{display:flex;flex-wrap:wrap;gap:6px;align-items:center}#pe .pe-hl{font-size:12px;font-weight:700;color:var(--sub);width:100%}'
-    +'#pe .pe-h{display:inline-flex;align-items:center;gap:2px;padding:2px 4px 2px 8px;border-radius:999px;background:var(--lg-surface-thin);border:1px solid var(--lg-border);font-size:14px;font-weight:700}'
-    +'#pe .pe-h b{min-width:14px;text-align:center;font-size:13px}#pe .pe-h button{width:24px;height:24px;border-radius:50%;border:1px solid var(--lg-border);background:var(--lg-surface-strong);color:var(--fg);font-size:14px;line-height:1;cursor:pointer;padding:0}'
-    +'#pe .pe-pal{display:flex;flex-wrap:wrap;gap:4px;align-items:center}#pe .pe-pal .lb{font-size:12px;font-weight:700;color:var(--sub);width:100%}'
-    +'#pe .pe-t{min-width:38px;height:38px;border-radius:10px;border:1px solid var(--lg-border);background:var(--lg-surface-thin);color:var(--fg);font-size:17px;font-family:var(--pf,serif);cursor:pointer;padding:0 6px}'
-    +'#pe .pe-t.g span{display:inline-block;transform:rotate(180deg)}#pe .pe-t.r{color:#c62828}#pe .pe-t.on{background:var(--lg-tint-soft);border-color:var(--ac);box-shadow:0 0 0 2px var(--ac)}#pe .pe-t.sm{font-size:13px;font-family:inherit;font-weight:700}'
-    +'#pe .pe-row{display:flex;gap:6px;flex-wrap:wrap;align-items:center}#pe .pe-row .ab{margin:0}#pe select{font-size:14px;padding:6px 10px;border-radius:999px;border:1px solid var(--lg-border);background:var(--lg-surface-strong);color:var(--fg)}';
+    +'#pe .pe-top{display:flex;align-items:center;gap:10px;padding:8px 12px;flex:none}#pe .pe-top b{flex:1;font-size:17px}'
+    +'#pe .pe-pill{font-size:12px;font-weight:700;padding:5px 12px;border-radius:999px;background:var(--lg-tint-soft);border:1px solid var(--lg-border);color:var(--ac)}'
+    +'#pe .pe-body{flex:1;min-height:0;overflow:auto;padding:4px 10px 12px;display:flex;flex-direction:column;align-items:center}'
+    +'#pe .pe-wrap{--c:max(26px,min(calc((100vw - 56px)/9),calc((100dvh - 380px)/9),64px));width:calc(var(--c)*9 + 16px);display:flex;flex-direction:column;gap:8px}'
+    +'#pe .pe-grid{display:grid;grid-template-columns:repeat(9,var(--c)) 16px;grid-template-rows:16px repeat(9,var(--c));font-size:11px;color:var(--sub)}'
+    +'#pe .pe-lb{display:flex;align-items:center;justify-content:center}'
+    +'#pe .pe-c{display:flex;align-items:center;justify-content:center;background:#e4eeee;border:1px solid rgba(40,80,90,.42);margin:0 -.5px -.5px 0;cursor:pointer;position:relative;user-select:none;-webkit-user-select:none}'
+    +'#pe .pe-c.sel{background:#bfe7ea;box-shadow:inset 0 0 0 3px var(--ac)}'
+    +'#pe .pp{display:flex;align-items:center;justify-content:center;width:84%;height:90%;clip-path:polygon(50% 0,92% 20%,100% 100%,0 100%,8% 20%);background:linear-gradient(#fff7e0,#ecd8a4);color:#1c1006;font-family:var(--pf,serif);font-weight:700;font-size:calc(var(--c)*.5);line-height:1}'
+    +'#pe .pp.g{transform:rotate(180deg)}#pe .pp.r{color:#c62828}#pe .pp.m{font-size:calc(var(--c)*.36)}#pe .pp.sm{width:26px;height:28px;font-size:16px}'
+    +'#pe .pe-zone{display:flex;flex-wrap:wrap;align-items:center;gap:6px;min-height:46px;padding:6px 10px;border-radius:16px;background:var(--lg-surface-thin);border:1px solid var(--lg-border);cursor:pointer}'
+    +'#pe .pe-zl{font-size:11.5px;font-weight:700;color:var(--sub);width:100%}#pe .pe-hint{font-size:12px;color:var(--sub)}'
+    +'#pe .pe-bz{border-style:dashed}'
+    +'#pe .pe-chip{display:inline-flex;align-items:center;gap:4px;padding:2px 10px 2px 4px;border-radius:999px;border:1px solid var(--lg-border);background:var(--lg-surface-strong);color:var(--fg);font-size:13px;cursor:pointer}'
+    +'#pe .pe-chip b{min-width:12px;text-align:center}#pe .pe-chip.on{border-color:var(--ac);box-shadow:0 0 0 2px var(--ac);background:var(--lg-tint-soft)}#pe .pe-chip.z{opacity:.35}'
+    +'#pe .pe-tip{font-size:11.5px;color:var(--sub);line-height:1.6}'
+    +'#pe .pe-bar{flex:none;display:flex;gap:6px;padding:8px 10px;border-top:1px solid var(--ln)}'
+    +'#pe .pe-bt{flex:1 1 0;min-width:0;height:44px;border-radius:14px;border:1px solid var(--lg-border);background:var(--lg-surface-strong);color:var(--fg);font-size:13px;font-weight:700;cursor:pointer;padding:0 4px}'
+    +'#pe .pe-bt.main{background:var(--lg-tint);color:#fff;border-color:transparent}#pe .pe-bt.mo{flex:none;width:48px}'
+    +'#pe #pe-menu{position:absolute;right:10px;bottom:66px;display:flex;flex-direction:column;gap:4px;padding:8px;border-radius:16px;background:var(--lg-surface-strong);border:1px solid var(--lg-border);box-shadow:var(--lg-shadow)}'
+    +'#pe #pe-menu:empty{display:none}#pe #pe-menu button{border:0;background:transparent;color:var(--fg);font-size:14px;padding:10px 18px;border-radius:10px;cursor:pointer;text-align:left}#pe #pe-menu button:hover{background:var(--sel)}';
   document.head.appendChild(css);
 
-  let E=null;
-  function close(){const e=document.getElementById('pe');if(e)e.remove();E=null}
+  let E=null,S=null,MENU=false;
+  function close(){const e=document.getElementById('pe');if(e)e.remove();E=null;S=null;MENU=false}
 
-  function hirate(){
-    const st=init();
-    return cp(st);
+  const hirate=()=>cp(init());
+  function tsume(){
+    const e=cp(init());
+    for(let y=1;y<=9;y++)for(let x=1;x<=9;x++)e.b[y][x]=null;
+    e.h=[{},{}];
+    e.b[1][5]={p:'玉',s:1};
+    e.side=0;
+    return e;
   }
   function clearAll(){
     for(let y=1;y<=9;y++)for(let x=1;x<=9;x++)E.b[y][x]=null;
     E.h=[{},{}];
   }
+  function used(){
+    const u={};
+    for(let y=1;y<=9;y++)for(let x=1;x<=9;x++){const c=E.b[y][x];if(c){const b=BASE(c.p);u[b]=(u[b]||0)+1}}
+    for(const s of[0,1])HP.forEach(p=>{u[p]=(u[p]||0)+(E.h[s][p]||0)});
+    return u;
+  }
+  const boxN=p=>Math.max(0,POOL[p]-(used()[p]||0));
 
-  function cellHtml(y,x){
-    const c=E.b[y][x];
-    if(!c)return'';
-    const pr=BASE(c.p)!==c.p;
-    const d=disp(c);
-    return'<span class="pp'+(c.s?' g':'')+(pr?' r':'')+(d.length>1?' m':'')+'">'+d+'</span>';
-  }
-  function toolBtn(p,s){
-    const on=E.tool&&E.tool!=='erase'&&E.tool!=='flip'&&E.tool.p===p&&E.tool.s===s;
+  function tile(p,s,sm){
     const pr=BASE(p)!==p;
-    const d=p==='玉'?(s?'玉':'王'):p;
-    return'<button type="button" class="pe-t'+(s?' g':'')+(pr?' r':'')+(on?' on':'')+'" data-tp="'+p+'" data-ts="'+s+'"><span>'+d+'</span></button>';
+    const d=disp(p,s);
+    return'<span class="pp'+(s?' g':'')+(pr?' r':'')+(d.length>1?' m':'')+(sm?' sm':'')+'">'+d+'</span>';
   }
-  function handHtml(s){
-    return HP.map(p=>'<span class="pe-h">'+p+'<b>'+(E.h[s][p]||0)+'</b><button type="button" data-hm="'+s+'|'+p+'">−</button><button type="button" data-hp="'+s+'|'+p+'">＋</button></span>').join('');
+  function handZone(s){
+    const chips=HP.filter(p=>(E.h[s][p]||0)>0).map(p=>{
+      const on=S&&S.t==='h'&&S.s===s&&S.p===p;
+      return'<button type="button" class="pe-chip'+(on?' on':'')+'" data-hc="'+s+'|'+p+'">'+tile(p,0,1)+'<b>'+E.h[s][p]+'</b></button>';
+    }).join('');
+    return'<div class="pe-zone" data-hz="'+s+'"><span class="pe-zl">'+(s?'後手':'先手')+'の持ち駒</span>'+(chips||'<span class="pe-hint">なし（駒を選んでここをタップで追加）</span>')+'</div>';
+  }
+  function boxZone(){
+    const chips=KIND.map(p=>{
+      const n=boxN(p),on=S&&S.t==='x'&&S.p===p;
+      return'<button type="button" class="pe-chip'+(on?' on':'')+(n?'':' z')+'" data-xc="'+p+'">'+tile(p,0,1)+'<b>'+n+'</b></button>';
+    }).join('');
+    return'<div class="pe-zone pe-bz" data-bz="1"><span class="pe-zl">駒箱（残りの駒・ここへ置くと盤から外れます）</span>'+chips+'</div>';
   }
   function render(){
     const box=document.getElementById('pe-body');if(!box)return;
-    let cells='';
-    for(let y=1;y<=9;y++)for(let x=9;x>=1;x--)cells+='<div class="pe-c" data-y="'+y+'" data-x="'+x+'">'+cellHtml(y,x)+'</div>';
-    const pal=s=>KIND.concat(PROMOTED).map(p=>toolBtn(p,s)).join('');
-    box.innerHTML='<div class="pe-in">'
-      +'<div class="pe-hands"><div class="pe-hl">後手の持ち駒</div>'+handHtml(1)+'</div>'
-      +'<div class="pe-bd">'+cells+'</div>'
-      +'<div class="pe-hands"><div class="pe-hl">先手の持ち駒</div>'+handHtml(0)+'</div>'
-      +'<div class="pe-pal"><div class="lb">置く駒（先手）</div>'+pal(0)+'</div>'
-      +'<div class="pe-pal"><div class="lb">置く駒（後手）</div>'+pal(1)+'</div>'
-      +'<div class="pe-pal"><div class="lb">その他の道具</div>'
-      +'<button type="button" class="pe-t sm'+(E.tool==='erase'?' on':'')+'" data-tool="erase">消す</button>'
-      +'<button type="button" class="pe-t sm'+(E.tool==='flip'?' on':'')+'" data-tool="flip">成/不成</button></div>'
-      +'<div class="pe-row"><span style="font-size:13px;font-weight:700">手番</span><select id="pe-side"><option value="0"'+(E.side?'':' selected')+'>先手番</option><option value="1"'+(E.side?' selected':'')+'>後手番</option></select>'
-      +'<button type="button" class="ab sm" id="pe-hira">平手に戻す</button><button type="button" class="ab sm" id="pe-clr">全部消す</button></div>'
-      +'<div class="pe-row"><button type="button" class="ab btn-start" id="pe-go" style="flex:1">この局面で開始</button></div>'
-      +'</div>';
-    box.querySelectorAll('.pe-c').forEach(el=>el.onclick=()=>cellTap(+el.dataset.y,+el.dataset.x));
-    box.querySelectorAll('[data-tp]').forEach(b=>b.onclick=()=>{E.tool={p:b.dataset.tp,s:+b.dataset.ts};render()});
-    box.querySelectorAll('[data-tool]').forEach(b=>b.onclick=()=>{E.tool=b.dataset.tool;render()});
-    box.querySelectorAll('[data-hp]').forEach(b=>b.onclick=()=>{const a=b.dataset.hp.split('|');E.h[+a[0]][a[1]]=(E.h[+a[0]][a[1]]||0)+1;render()});
-    box.querySelectorAll('[data-hm]').forEach(b=>b.onclick=()=>{const a=b.dataset.hm.split('|');E.h[+a[0]][a[1]]=Math.max(0,(E.h[+a[0]][a[1]]||0)-1);render()});
-    document.getElementById('pe-side').onchange=e=>{E.side=+e.target.value};
-    document.getElementById('pe-hira').onclick=()=>{const t=E.tool;E=hirate();E.tool=t;render()};
-    document.getElementById('pe-clr').onclick=()=>{clearAll();render()};
-    document.getElementById('pe-go').onclick=finish;
-  }
-  function cellTap(y,x){
-    const t=E.tool;
-    if(!t){tt('先に下のパレットで駒を選んでください');return}
-    const c=E.b[y][x];
-    if(t==='erase'){E.b[y][x]=null}
-    else if(t==='flip'){
-      if(c){
-        const b=BASE(c.p);
-        if(b!==c.p)c.p=b;
-        else{const pp=PRO(c.p);if(pp)c.p=pp}
+    let g='';
+    for(let x=9;x>=1;x--)g+='<div class="pe-lb">'+x+'</div>';
+    g+='<div></div>';
+    for(let y=1;y<=9;y++){
+      for(let x=9;x>=1;x--){
+        const c=E.b[y][x];
+        const on=S&&S.t==='b'&&S.y===y&&S.x===x;
+        g+='<div class="pe-c'+(on?' sel':'')+'" data-y="'+y+'" data-x="'+x+'">'+(c?tile(c.p,c.s):'')+'</div>';
       }
+      g+='<div class="pe-lb">'+RANK[y-1]+'</div>';
+    }
+    box.innerHTML='<div class="pe-wrap">'+handZone(1)+'<div class="pe-grid">'+g+'</div>'+handZone(0)+boxZone()
+      +'<div class="pe-tip">駒をタップで選択 → 別のマスで移動。選択中に同じ駒をもう一度タップすると、成り→相手の駒→相手の成りの順に変わり、最後に選択解除。持ち駒や駒箱の駒もタップで選び、盤上へ置けます。</div></div>';
+    const t=document.getElementById('pe-turn');
+    if(t)t.textContent='手番：'+(E.side?'後手':'先手');
+    const m=document.getElementById('pe-menu');
+    if(m){
+      m.innerHTML=MENU?'<button type="button" data-act="clr">全部消す</button><button type="button" data-act="cls">閉じる</button>':'';
+    }
+  }
+
+  function cycle(){
+    const o=S.orig,b=BASE(o.p),pr=PRO(b);
+    const ring=[{p:b,s:o.s}];
+    if(pr)ring.push({p:pr,s:o.s});
+    ring.push({p:b,s:1-o.s});
+    if(pr)ring.push({p:pr,s:1-o.s});
+    const i0=ring.findIndex(r=>r.p===o.p&&r.s===o.s);
+    S.k++;
+    if(S.k>=ring.length){
+      E.b[S.y][S.x]={p:o.p,s:o.s};
+      S=null;
     }else{
-      if(c&&c.p===t.p&&c.s===t.s)E.b[y][x]=null;
-      else E.b[y][x]={p:t.p,s:t.s};
+      const r=ring[(i0+S.k)%ring.length];
+      E.b[S.y][S.x]={p:r.p,s:r.s};
     }
     render();
+  }
+  function tapCell(y,x){
+    MENU=false;
+    const c=E.b[y][x];
+    if(!S){
+      if(c)S={t:'b',y,x,k:0,orig:{p:c.p,s:c.s}};
+      render();return;
+    }
+    if(S.t==='b'){
+      if(S.y===y&&S.x===x){cycle();return}
+      const a=E.b[S.y][S.x];
+      E.b[y][x]=a;
+      E.b[S.y][S.x]=c||null;
+      S=null;render();return;
+    }
+    const p=S.p,s=S.t==='h'?S.s:0;
+    if(S.t==='h'){
+      if(!(E.h[S.s][p]>0)){S=null;render();return}
+      E.h[S.s][p]--;
+    }else if(boxN(p)<=0&&!(c&&BASE(c.p)===p)){
+      tt(p+'は駒箱にありません');S=null;render();return;
+    }
+    E.b[y][x]={p,s};
+    S=null;render();
+  }
+  function tapHand(s,p){
+    MENU=false;
+    if(!S){
+      if(p&&E.h[s][p]>0){S={t:'h',s,p};render()}
+      return;
+    }
+    if(S.t==='h'&&S.s===s&&S.p===p){S=null;render();return}
+    let kind;
+    if(S.t==='b'){
+      const c=E.b[S.y][S.x];kind=BASE(c.p);
+      if(kind==='玉'){tt('玉は持ち駒にできません');return}
+      E.b[S.y][S.x]=null;
+    }else if(S.t==='h'){
+      kind=S.p;
+      if(S.s===s){S=null;render();return}
+      E.h[S.s][kind]--;
+    }else{
+      kind=S.p;
+      if(kind==='玉'){tt('玉は持ち駒にできません');return}
+      if(boxN(kind)<=0){tt(kind+'は駒箱にありません');S=null;render();return}
+    }
+    E.h[s][kind]=(E.h[s][kind]||0)+1;
+    S=null;render();
+  }
+  function tapBox(p){
+    MENU=false;
+    if(!S){
+      if(p&&boxN(p)>0){S={t:'x',p};render()}
+      return;
+    }
+    if(S.t==='x'){S=null;render();return}
+    if(S.t==='b')E.b[S.y][S.x]=null;
+    else E.h[S.s][S.p]--;
+    S=null;render();
   }
 
   function finish(){
     const err=validate(E);
     if(err){tt(err);return}
+    let k0=false;
+    for(let y=1;y<=9;y++)for(let x=1;x<=9;x++){const c=E.b[y][x];if(c&&c.p==='玉'&&!c.s)k0=true}
     const su=toSetup(E);
     const o=mkGame('局面作成 '+(typeof fmt==='function'?fmt(Date.now()):''));
     o.root.setup=su;
     close();
     openGame(o);
     try{save()}catch(e){}
-    tt('局面を作成しました');
+    tt(k0?'局面を作成しました':'先手の王がない局面（詰将棋用）として作成しました');
   }
 
   function openEd(st){
     close();
     E=cp(st||init());
     const el=document.createElement('div');el.id='pe';
-    el.innerHTML='<div class="pe-top"><b>局面を作成</b><button type="button" class="ab" id="pe-x" style="margin:0">閉じる</button></div><div class="pe-body" id="pe-body"></div>';
+    el.innerHTML='<div class="pe-top"><button type="button" class="ab" id="pe-x" style="margin:0">閉じる</button><b>局面を作成</b><span class="pe-pill" id="pe-turn"></span></div>'
+      +'<div class="pe-body" id="pe-body"></div><div id="pe-menu"></div>'
+      +'<div class="pe-bar"><button type="button" class="pe-bt main" id="pe-ok">反映</button><button type="button" class="pe-bt" id="pe-side">手番変更</button><button type="button" class="pe-bt" id="pe-hira">平手配置</button><button type="button" class="pe-bt" id="pe-tsume">詰め配置</button><button type="button" class="pe-bt mo" id="pe-more">≡</button></div>';
     document.body.appendChild(el);
     document.getElementById('pe-x').onclick=close;
+    document.getElementById('pe-ok').onclick=finish;
+    document.getElementById('pe-side').onclick=()=>{E.side=E.side?0:1;MENU=false;render()};
+    document.getElementById('pe-hira').onclick=()=>{E=hirate();S=null;MENU=false;render()};
+    document.getElementById('pe-tsume').onclick=()=>{E=tsume();S=null;MENU=false;render()};
+    document.getElementById('pe-more').onclick=()=>{MENU=!MENU;render()};
+    document.getElementById('pe-menu').onclick=e=>{
+      const a=e.target.closest('[data-act]');if(!a)return;
+      if(a.dataset.act==='clr'){clearAll();S=null;MENU=false;render()}
+      else close();
+    };
+    document.getElementById('pe-body').onclick=e=>{
+      const t=e.target;
+      const hc=t.closest('[data-hc]');
+      if(hc){const a=hc.dataset.hc.split('|');tapHand(+a[0],a[1]);return}
+      const hz=t.closest('[data-hz]');
+      if(hz){tapHand(+hz.dataset.hz,null);return}
+      const xc=t.closest('[data-xc]');
+      if(xc){tapBox(xc.dataset.xc);return}
+      if(t.closest('[data-bz]')){tapBox(null);return}
+      const c=t.closest('.pe-c');
+      if(c)tapCell(+c.dataset.y,+c.dataset.x);
+    };
     render();
   }
   document.addEventListener('keydown',e=>{if(e.key==='Escape'&&document.getElementById('pe'))close()});

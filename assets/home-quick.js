@@ -6,6 +6,7 @@ try{const s=document.createElement('script');s.src='assets/position-editor.js';s
 /* Home quick bar: continue card + quick actions above the kifu list */
 (function(){
   'use strict';
+  const APP_VER=1;
   const list=document.getElementById('list');
   if(!list||!list.parentNode)return;
   const LS='kl_last_open';
@@ -17,13 +18,15 @@ try{const s=document.createElement('script');s.src='assets/position-editor.js';s
     +'#hq .hq-ti{font-size:15px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}'
     +'#hq .hq-dt{font-size:11.5px;color:var(--sub);margin-top:1px}'
     +'#hq .hq-tx{flex:1;min-width:0}#hq .hq-go{font-size:20px;color:var(--ac);flex:none}'
-    +'#hq .hq-row{display:flex;gap:6px;flex-wrap:wrap}#hq .hq-row .ab{margin:0;flex:1 1 0;min-width:72px;padding:8px 6px}';
+    +'#hq .hq-row{display:flex;gap:6px;flex-wrap:wrap}#hq .hq-row .ab{margin:0;flex:1 1 0;min-width:72px;padding:8px 6px}'
+    +'#hq .hq-ver{align-self:flex-end;font-size:11px;font-weight:700;color:var(--sub);opacity:.85;letter-spacing:.03em}';
   document.head.appendChild(css);
 
   const bar=document.createElement('div');
   bar.id='hq';
   bar.innerHTML='<div class="hq-cont" id="hq-c" style="display:none"><div class="hq-tx"><div class="hq-lab">前回の続き</div><div class="hq-ti" id="hq-t"></div><div class="hq-dt" id="hq-d"></div></div><div class="hq-go">›</div></div>'
-    +'<div class="hq-row"><button type="button" class="ab sm" data-q="fa1">新規</button><button type="button" class="ab sm" data-q="fa2">貼り付け</button><button type="button" class="ab sm" data-q="fa3">ファイル</button><button type="button" class="ab sm" data-q="fa6">AIと対局</button></div>';
+    +'<div class="hq-row"><button type="button" class="ab sm" data-q="fa1">新規</button><button type="button" class="ab sm" data-q="fa2">貼り付け</button><button type="button" class="ab sm" data-q="fa3">ファイル</button><button type="button" class="ab sm" data-q="fa6">AIと対局</button></div>'
+    +'<div class="hq-ver">Ver. '+APP_VER+'</div>';
   list.parentNode.insertBefore(bar,list);
 
   bar.querySelectorAll('[data-q]').forEach(b=>{
