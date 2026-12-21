@@ -5,7 +5,9 @@
   const css=document.createElement('style');
   css.textContent='details.an-fold{display:none!important}'
     +'#lp-anr{flex:none!important;height:var(--h-anr,360px);min-height:140px;display:flex;flex-direction:column}'
-    +'#lp-anr #anr{flex:1 1 0!important;min-height:0!important;overflow-y:auto}'
+    +'#lp-anr>*{order:0}'
+    +'#lp-anr #anr{order:1;flex:1 1 0!important;min-height:0!important;overflow-y:auto}'
+    +'#lp-anr>.anr-rsz{order:2}'
     +'#game.am #lp-anr #anr{flex:1 1 0!important;min-height:0!important}'
     +'.anr-rsz{flex:none;height:14px;width:100%;cursor:row-resize;display:flex;align-items:center;justify-content:center;touch-action:none;user-select:none;-webkit-user-select:none}'
     +'.anr-rsz::after{content:"";height:4px;width:56px;border-radius:999px;background:var(--ln);transition:background .15s,width .15s}'

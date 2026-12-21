@@ -620,6 +620,21 @@
     return true;
   }
 
+  function applyVars(){
+    if(!MQ.matches)return;
+    if(cfg.colBd)game.style.setProperty('--col-bd',cfg.colBd+'px');else game.style.removeProperty('--col-bd');
+    if(cfg.colMl)game.style.setProperty('--col-ml',cfg.colMl+'px');else game.style.removeProperty('--col-ml');
+    if(cfg.hBd)game.style.setProperty('--h-bd',cfg.hBd+'px');else game.style.removeProperty('--h-bd');
+    if(cfg.hAng)game.style.setProperty('--h-ang',cfg.hAng+'px');else game.style.removeProperty('--h-ang');
+    if(cfg.hCm)game.style.setProperty('--h-cm',cfg.hCm+'px');else game.style.removeProperty('--h-cm');
+  }
+  let syncQueued=false;
+  function queueSync(){
+    if(syncQueued)return;
+    syncQueued=true;
+    requestAnimationFrame(()=>{syncQueued=false;syncBoard()});
+  }
+
   function applyLayout(){
     if(!MQ.matches){
       game.classList.remove('bd-right');
@@ -630,9 +645,11 @@
       return;
     }
     game.classList.toggle('bd-right',cfg.bdSide==='right');
-    // Dock placement
-    if(cfg.angDock==='bw'){dockBw.appendChild(pAng)}else{an.insertBefore(pAng,an.firstChild)}
-    if(cfg.cmDock==='bw'){dockBw.appendChild(pCm)}else{rt.insertBefore(pCm,an)}
+    // Dock placement (only move panels when their place actually changes)
+    if(cfg.angDock==='bw'){if(pAng.parentNode!==dockBw)dockBw.insertBefore(pAng,dockBw.firstChild)}
+    else if(pAng.parentNode!==an||an.firstChild!==pAng){an.insertBefore(pAng,an.firstChild)}
+    if(cfg.cmDock==='bw'){if(pCm.parentNode!==dockBw)dockBw.appendChild(pCm)}
+    else if(pCm.parentNode!==rt||pCm.nextSibling!==an){rt.insertBefore(pCm,an)}
 
     // Hide/show panels
     ml.classList.toggle('lp-hidden',!!cfg.hide.ml);
@@ -644,16 +661,10 @@
     const visibleInDock=[...dockBw.children].some(c=>!c.classList.contains('lp-hidden'));
     dockBw.classList.toggle('has-items',visibleInDock);
 
-    // CSS variables
-    if(cfg.colBd)game.style.setProperty('--col-bd',cfg.colBd+'px');else game.style.removeProperty('--col-bd');
-    if(cfg.colMl)game.style.setProperty('--col-ml',cfg.colMl+'px');else game.style.removeProperty('--col-ml');
-    if(cfg.hBd)game.style.setProperty('--h-bd',cfg.hBd+'px');else game.style.removeProperty('--h-bd');
-    if(cfg.hAng)game.style.setProperty('--h-ang',cfg.hAng+'px');else game.style.removeProperty('--h-ang');
-    if(cfg.hCm)game.style.setProperty('--h-cm',cfg.hCm+'px');else game.style.removeProperty('--h-cm');
-
+    applyVars();
     renderRestoreButtons();
     refreshSelect();
-    requestAnimationFrame(()=>requestAnimationFrame(syncBoard));
+    queueSync();
   }
 
   // Top bar events
@@ -695,7 +706,8 @@
       const move=ev=>{
         const d=(axis==='x'?ev.clientX:ev.clientY)-sPos;
         onMove(sVal+d);
-        applyLayout();
+        applyVars();
+        queueSync();
       };
       const up=()=>{
         handle.classList.remove('active');
@@ -703,6 +715,7 @@
         handle.removeEventListener('pointerup',up);
         handle.removeEventListener('pointercancel',up);
         saveCfg();
+        queueSync();
       };
       handle.addEventListener('pointermove',move);
       handle.addEventListener('pointerup',up);
