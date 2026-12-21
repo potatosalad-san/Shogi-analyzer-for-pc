@@ -6,12 +6,12 @@ try{const s=document.createElement('script');s.src='assets/position-editor.js';s
 /* Home quick bar: continue card + quick actions above the kifu list */
 (function(){
   'use strict';
-  const APP_VER=3;
+  const APP_VER=4;
   const list=document.getElementById('list');
   if(!list||!list.parentNode)return;
   const LS='kl_last_open';
   const css=document.createElement('style');
-  css.textContent='#hq{width:100%;max-width:980px;align-self:center;box-sizing:border-box;padding:2px 12px 8px;display:flex;flex-direction:column;gap:8px;flex:none}'
+  css.textContent='#hq{width:100%;max-width:980px;margin:0 auto;align-self:center;box-sizing:border-box;padding:2px 12px 8px;display:flex;flex-direction:column;gap:8px;flex:none}'
     +'#hq .hq-cont{display:flex;align-items:center;gap:12px;padding:12px 14px;border-radius:20px;cursor:pointer;background:var(--lg-surface);backdrop-filter:var(--lg-blur);-webkit-backdrop-filter:var(--lg-blur);border:1px solid var(--lg-border);box-shadow:var(--lg-shadow-sm);transition:transform .2s var(--spring)}'
     +'#hq .hq-cont:active{transform:scale(.98)}'
     +'#hq .hq-lab{font-size:11px;font-weight:700;color:var(--ac)}'
