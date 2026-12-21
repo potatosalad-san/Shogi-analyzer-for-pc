@@ -6,7 +6,7 @@ try{const s=document.createElement('script');s.src='assets/position-editor.js';s
 /* Home quick bar: continue card + search + quick actions above the kifu list */
 (function(){
   'use strict';
-  const APP_VER=7;
+  const APP_VER=8;
   const list=document.getElementById('list');
   if(!list||!list.parentNode)return;
   const LS='kl_last_open';
@@ -26,7 +26,8 @@ try{const s=document.createElement('script');s.src='assets/position-editor.js';s
     +'#list.kl-hide{display:none!important}'
     +'#hq-res{display:grid;grid-template-columns:repeat(auto-fill,minmax(268px,1fr));gap:12px;padding:8px 12px 28px;max-width:980px;width:100%;margin:0 auto;box-sizing:border-box;align-content:start}'
     +'#hq-res .hq-none{grid-column:1/-1;text-align:center;color:var(--sub);padding:24px 0;font-size:14px}'
-    +'#list .it,#hq-res .it{position:relative;touch-action:manipulation;-webkit-tap-highlight-color:transparent}'
+    +'.home-panel,#list,#hq,#hq-res{touch-action:pan-x pan-y;overscroll-behavior-y:contain;-webkit-overflow-scrolling:touch}'
+    +'#list .it,#hq-res .it{position:relative;touch-action:pan-x pan-y;-webkit-tap-highlight-color:transparent}'
     +'#list .it:hover,#list .it:active,#hq-res .it:hover,#hq-res .it:active{transform:none!important}'
     +'#list .it:active,#hq-res .it:active{background:var(--lg-surface-thin);opacity:.88}'
     +'#list .it>*,#hq-res .it>*{pointer-events:none}'
@@ -186,10 +187,37 @@ try{const s=document.createElement('script');s.src='assets/position-editor.js';s
     }
   },true);
 
+  /* Setting my side (sente/gote) from the menu must not turn the kifu into a "practice" one */
+  let menuMeAt=0;
+  try{
+    if(typeof askMe==='function'&&typeof setMe==='function'){
+      const oSetMe=setMe;
+      const pickMe=(o,me,next,menu)=>{
+        if(!menu)return oSetMe(o,me,next);
+        o.me=me;
+        saveGame(o);
+        flip=me===1;
+        render();
+        if(typeof toast==='function')toast('手番を登録しました（'+(me?'後手':'先手')+'）');
+        if(next)next();
+      };
+      window.askMe=function(next){
+        const o=g;
+        if(!o)return;
+        const menu=Date.now()-menuMeAt<1500;
+        sheet([['「'+o.title+'」: あなたの手番は？',()=>{}],['先手（▲）',()=>pickMe(o,0,next,menu)],['後手（△）',()=>pickMe(o,1,next,menu)]]);
+      };
+    }
+  }catch(x){}
+
   if(typeof sheet==='function'){
     const oSheet=sheet;
     window.sheet=function(items){
       try{
+        if(Array.isArray(items)){
+          items=items.map(i=>(i&&i[0]==='自分の手番を設定'&&typeof i[1]==='function')
+            ?[i[0],function(){menuMeAt=Date.now();return i[1].apply(this,arguments)}].concat(i.slice(2)):i);
+        }
         if(Array.isArray(items)&&typeof view!=='undefined'&&view==='home'
           &&items.some(i=>i&&i[0]==='ごみ箱へ移動')){
           items=items.filter(i=>!(i&&/^(設定|エンジン|AI設定)/.test(String(i[0]))));
@@ -198,6 +226,18 @@ try{const s=document.createElement('script');s.src='assets/position-editor.js';s
         }
       }catch(x){}
       return oSheet.call(this,items);
+    };
+  }
+
+  /* One menu for every card regardless of tag: ignore duplicate opens */
+  let lastMenu=0;
+  if(typeof gMenu==='function'){
+    const oMenu=gMenu;
+    window.gMenu=function(){
+      const n=Date.now();
+      if(n-lastMenu<500)return;
+      lastMenu=n;
+      return oMenu.apply(this,arguments);
     };
   }
 
@@ -231,7 +271,11 @@ try{const s=document.createElement('script');s.src='assets/position-editor.js';s
   }
   if(typeof openGame==='function'){
     const oOpen=openGame;
+    let lastOpenId=null,lastOpenAt=0;
     window.openGame=function(o){
+      const n=Date.now();
+      if(o&&o.id&&o.id===lastOpenId&&n-lastOpenAt<600)return;
+      lastOpenId=o&&o.id;lastOpenAt=n;
       try{if(o&&o.id)localStorage.setItem(LS,o.id)}catch(e){}
       return oOpen.apply(this,arguments);
     };
