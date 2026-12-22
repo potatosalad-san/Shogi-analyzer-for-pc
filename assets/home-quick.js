@@ -7,7 +7,7 @@ try{const s=document.createElement('script');s.src='assets/position-editor.js';s
 /* Home quick bar: continue card + search + filter + quick actions above the kifu list */
 (function(){
   'use strict';
-  const APP_VER=13;
+  const APP_VER=14;
   const list=document.getElementById('list');
   if(!list||!list.parentNode)return;
   const LS='kl_last_open';
@@ -34,8 +34,10 @@ try{const s=document.createElement('script');s.src='assets/position-editor.js';s
     +'#list.kl-hide,#list .it.kl-fhide{display:none!important}'
     +'#hq-res{display:grid;grid-template-columns:repeat(auto-fill,minmax(268px,1fr));gap:12px;padding:8px 12px 28px;max-width:980px;width:100%;margin:0 auto;box-sizing:border-box;align-content:start}'
     +'#hq-res .hq-none{grid-column:1/-1;text-align:center;color:var(--sub);padding:24px 0;font-size:14px}'
-    +'.home-panel,#list,#hq,#hq-res{touch-action:pan-y;overscroll-behavior-y:contain;-webkit-overflow-scrolling:touch}'
-    +'#list .it,#hq-res .it{position:relative;touch-action:pan-y;-webkit-tap-highlight-color:transparent;transition:opacity .12s,background .12s}'
+    +'#homeSlider{min-height:0!important;scroll-snap-type:x proximity!important}'
+    +'.home-panel{min-height:0!important;overflow-y:auto!important;-webkit-overflow-scrolling:touch;overscroll-behavior-y:contain;touch-action:pan-x pan-y}'
+    +'#list,#hq,#hq-res,#list .it,#hq-res .it{touch-action:pan-x pan-y}'
+    +'#list .it,#hq-res .it{position:relative;-webkit-tap-highlight-color:transparent;transition:opacity .12s,background .12s}'
     +'#list .it:hover,#list .it:active,#hq-res .it:hover,#hq-res .it:active{transform:none!important}'
     +'#list .it.kl-press,#hq-res .it.kl-press{opacity:.88;background:var(--lg-surface-thin)}'
     +'#list .it>*,#hq-res .it>*{pointer-events:none}'
@@ -243,7 +245,7 @@ try{const s=document.createElement('script');s.src='assets/position-editor.js';s
   }
   inp.addEventListener('input',()=>renderRes(true));
 
-  /* Single coordinate-based pointer handling for cards + universal vertical scroll fallback (cards & empty space) */
+  /* Single coordinate-based pointer handling for cards + universal vertical scroll fallback */
   let tdown=null,handledAt=0,syn=false,pressCard=null,tscroll=null;
   const inRect=(r,x,y,pad)=>x>=r.left-pad&&x<=r.right+pad&&y>=r.top-pad&&y<=r.bottom+pad;
   const isHome=()=>{try{return typeof view!=='undefined'&&view==='home'}catch(x){return false}};
@@ -263,37 +265,53 @@ try{const s=document.createElement('script');s.src='assets/position-editor.js';s
     document.querySelectorAll('.ib.kl-ibp').forEach(b=>b.classList.remove('kl-ibp'));
   };
 
-  /* Touch scroll fallback: works from anywhere inside .home-panel (including card borders/blank areas), yields if native scroll is active */
+  function findScroller(startEl){
+    let el=startEl;
+    while(el&&el!==document.body&&el!==document.documentElement){
+      if(el.scrollHeight>el.clientHeight+2){
+        const oy=getComputedStyle(el).overflowY;
+        if(oy==='auto'||oy==='scroll'||oy==='overlay')return el;
+      }
+      el=el.parentElement;
+    }
+    const p=document.getElementById('p-list');
+    if(p&&p.scrollHeight>p.clientHeight+2)return p;
+    if(list&&list.scrollHeight>list.clientHeight+2)return list;
+    return document.scrollingElement||document.documentElement;
+  }
+
+  /* Non-passive touchmove fallback: yields if native vertical scroll moves, otherwise prevents horizontal snap hijack and scrolls directly */
   document.addEventListener('touchstart',e=>{
     tscroll=null;
     if(!e.touches||e.touches.length!==1)return;
     if(!isHome()||document.querySelector('.ov')||document.getElementById('rf-ov'))return;
     if(e.target&&e.target.closest&&e.target.closest('input,select,textarea,#fabwrap,.hbar'))return;
-    const panel=e.target&&e.target.closest?e.target.closest('.home-panel'):null;
-    if(!panel)return;
+    const sc=findScroller(e.target);
+    if(!sc||sc.scrollHeight<=sc.clientHeight+2)return;
     const t=e.touches[0];
-    tscroll={panel:panel,sx:t.clientX,sy:t.clientY,y:t.clientY,lastST:panel.scrollTop,go:false,native:false};
+    tscroll={sc:sc,sx:t.clientX,sy:t.clientY,y:t.clientY,lastST:sc.scrollTop,go:false,native:false};
   },{capture:true,passive:true});
   document.addEventListener('touchmove',e=>{
     if(!tscroll||!e.touches||e.touches.length!==1)return;
     const t=e.touches[0];
-    if(Math.abs(tscroll.panel.scrollTop-tscroll.lastST)>1){tscroll.native=true;return}
+    if(!tscroll.go&&Math.abs(tscroll.sc.scrollTop-tscroll.lastST)>1){tscroll.native=true;return}
     if(tscroll.native)return;
     const dyAll=t.clientY-tscroll.sy,dxAll=t.clientX-tscroll.sx;
     if(!tscroll.go){
-      if(Math.abs(dyAll)>8&&Math.abs(dyAll)>Math.abs(dxAll)){
+      if(Math.abs(dxAll)>14&&Math.abs(dxAll)>Math.abs(dyAll)){tscroll=null;return}
+      if(Math.abs(dyAll)>6&&Math.abs(dyAll)>=Math.abs(dxAll)){
         tscroll.go=true;
         tscroll.y=t.clientY;
         tdown=null;
         clearPress();
-      }
-      return;
+      }else return;
     }
     const dy=t.clientY-tscroll.y;
-    tscroll.panel.scrollTop-=dy;
-    tscroll.lastST=tscroll.panel.scrollTop;
+    if(e.cancelable)e.preventDefault();
+    tscroll.sc.scrollTop-=dy;
+    tscroll.lastST=tscroll.sc.scrollTop;
     tscroll.y=t.clientY;
-  },{capture:true,passive:true});
+  },{capture:true,passive:false});
   document.addEventListener('touchend',()=>{tscroll=null},{capture:true,passive:true});
   document.addEventListener('touchcancel',()=>{tscroll=null},{capture:true,passive:true});
 
