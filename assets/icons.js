@@ -33,7 +33,10 @@
     user:'<path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/>',
     pencil:'<path d="M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/>',
     share:'<path d="M12 3v12"/><path d="m8 7 4-4 4 4"/><path d="M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-7"/>',
-    cpu:'<rect x="4" y="4" width="16" height="16" rx="2"/><rect x="9" y="9" width="6" height="6"/><path d="M9 2v2M15 2v2M9 20v2M15 20v2M2 9h2M2 15h2M20 9h2M20 15h2"/>'
+    cpu:'<rect x="4" y="4" width="16" height="16" rx="2"/><rect x="9" y="9" width="6" height="6"/><path d="M9 2v2M15 2v2M9 20v2M15 20v2M2 9h2M2 15h2M20 9h2M20 15h2"/>',
+    pin:'<path d="M12 17v5"/><path d="M9 10.76a2 2 0 0 1-1.11 1.79l-1.78.9A2 2 0 0 0 5 15.24V16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-.76a2 2 0 0 0-1.11-1.79l-1.78-.9A2 2 0 0 1 15 10.76V7a1 1 0 0 1 1-1 2 2 0 0 0 0-4H8a2 2 0 0 0 0 4 1 1 0 0 1 1 1z"/>',
+    pinOff:'<path d="M12 17v5"/><path d="M15 9.34V7a1 1 0 0 1 1-1 2 2 0 0 0 0-4H7.89"/><path d="m2 2 20 20"/><path d="M9 9v1.76a2 2 0 0 1-1.11 1.79l-1.78.9A2 2 0 0 0 5 15.24V16a1 1 0 0 0 1 1h11"/>',
+    tag:'<path d="M12 2H2v10l9.29 9.29c.94.94 2.48.94 3.42 0l6.58-6.58c.94-.94.94-2.48 0-3.42L12 2Z"/><path d="M7 7h.01"/>'
   };
   const ic=(n,c)=>'<svg class="ic'+(c?' '+c:'')+'" viewBox="0 0 24 24" aria-hidden="true">'+(P[n]||'')+'</svg>';
 
@@ -49,7 +52,7 @@
   const BTN={bk:['back','戻る'],undo:['undo','変更を戻す'],redo:['redo','変更を進める'],mn:['dots','メニュー'],'lp-eng':['sliders','エンジン設定'],b0:['first','最初の手'],b1:['prev','1手戻る'],b2:['next','1手進む'],b3:['last','最後の手'],fl:['flip','盤面を反転'],ba:['chart','解析'],tb:['tree','分岐ツリー']};
   const TAB={nki:['book','棋譜'],ntr:['target','練習'],ntrsh:['trash','ごみ箱'],nhint:['bulb','ヒント'],nst:['cog','設定'],nlic:['shield','ライセンス']};
   const FAB={fa4:'piece',fa3:'tray',fa2:'clip',fa1:'plus',fa5:'folderplus'};
-  const ROW={'設定（書体・色・判定）':'cog','この棋譜で手順練習':'target','実戦の振り返り（ミス一覧）':'clock','研究棋譜に取り込む（初見の変化）':'merge','自分の手番を設定':'user','フォルダへ移動':'folder','名前を変更':'pencil','書き出し・コピー':'share','ごみ箱へ移動':'trash','エンジンの選択':'cpu','今すぐ同期':'cloudok','ログアウト':'login'};
+  const ROW={'棋譜を固定':'pin','固定を解除':'pinOff','区分を設定（実戦 / 定跡）':'tag','設定（書体・色・判定）':'cog','この棋譜で手順練習':'target','実戦の振り返り（ミス一覧）':'clock','研究棋譜に取り込む（初見の変化）':'merge','自分の手番を設定':'user','フォルダへ移動':'folder','名前を変更':'pencil','書き出し・コピー':'share','ごみ箱へ移動':'trash','エンジンの選択':'cpu','今すぐ同期':'cloudok','ログアウト':'login'};
   const CS={off:['login','ログイン'],sync:['flip','同期中','ic-spin'],wait:['cloud','同期待ち','ic-pulse'],ok:['cloudok','同期済み'],err:['warn','同期エラー']};
 
   function cloud(){

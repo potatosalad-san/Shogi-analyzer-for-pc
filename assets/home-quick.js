@@ -7,12 +7,13 @@ try{const s=document.createElement('script');s.src='assets/position-editor.js';s
 /* Home quick bar: continue card + search + filter + quick actions above the kifu list */
 (function(){
   'use strict';
-  const APP_VER=11;
+  const APP_VER=12;
   const list=document.getElementById('list');
   if(!list||!list.parentNode)return;
   const LS='kl_last_open';
   const PK='kl_pins';
   const FK='kl_home_filter';
+  const PIN_SVG='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 17v5"/><path d="M9 10.76a2 2 0 0 1-1.11 1.79l-1.78.9A2 2 0 0 0 5 15.24V16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-.76a2 2 0 0 0-1.11-1.79l-1.78-.9A2 2 0 0 1 15 10.76V7a1 1 0 0 1 1-1 2 2 0 0 0 0-4H8a2 2 0 0 0 0 4 1 1 0 0 1 1 1z"/></svg>';
   let curFilter='all';
   try{const saved=localStorage.getItem(FK);if(saved==='study'||saved==='practice')curFilter=saved}catch(e){}
   const css=document.createElement('style');
@@ -40,7 +41,9 @@ try{const s=document.createElement('script');s.src='assets/position-editor.js';s
     +'#list .it>*,#hq-res .it>*{pointer-events:none}'
     +'#list .it>.ib,#hq-res .it>.ib{position:relative;width:44px;height:44px;flex:none;display:inline-flex;align-items:center;justify-content:center}'
     +'#list .it>.ib.kl-ibp,#hq-res .it>.ib.kl-ibp{background:var(--lg-tint-soft)}'
-    +'.it.kl-pin::after{content:"固定";position:absolute;top:6px;right:62px;font-size:10px;font-weight:700;line-height:1.2;padding:2px 8px;border-radius:999px;color:var(--ac);background:var(--lg-tint-soft);pointer-events:none}';
+    +'#list .it.kl-pin,#hq-res .it.kl-pin{border-color:var(--ac)!important;box-shadow:inset 4px 0 0 var(--ac),var(--lg-shadow-sm)}'
+    +'.kl-pin-badge{display:inline-flex;align-items:center;gap:3px;font-size:10.5px;font-weight:800;line-height:1;padding:3px 8px 3px 6px;border-radius:999px;background:var(--ac);color:#fff;flex:none;margin-right:2px;pointer-events:none}'
+    +'.kl-pin-badge svg{width:11px;height:11px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round;flex:none}';
   document.head.appendChild(css);
 
   const bar=document.createElement('div');
@@ -98,20 +101,60 @@ try{const s=document.createElement('script');s.src='assets/position-editor.js';s
     };
   });
 
-  const pins=()=>{try{const a=JSON.parse(localStorage.getItem(PK)||'[]');return Array.isArray(a)?a:[]}catch(e){return[]}};
-  const setPins=a=>{try{localStorage.setItem(PK,JSON.stringify(a))}catch(e){}};
-  const isPin=o=>!!(o&&o.id)&&pins().indexOf(o.id)>=0;
+  /* Account-synced pins stored inside o.root.pin (synced automatically via cloudSave/push json) */
+  const pinAt=o=>(o&&o.root&&o.root.pin)?Number(o.root.pin)||1:0;
+  const isPin=o=>pinAt(o)>0;
+  function migrateLocalPins(){
+    try{
+      const a=JSON.parse(localStorage.getItem(PK)||'[]');
+      if(!Array.isArray(a)||!a.length||!Array.isArray(G)||!G.length)return;
+      let changed=false;
+      const now=Date.now();
+      a.forEach((id,idx)=>{
+        const o=G.find(x=>x&&!x.del&&x.id===id);
+        if(o&&o.root&&!o.root.pin){
+          o.root.pin=now-idx;
+          if(typeof touch==='function')touch(o);
+          else if(typeof saveGame==='function')saveGame(o);
+          changed=true;
+        }
+      });
+      if(changed)localStorage.removeItem(PK);
+    }catch(e){}
+  }
   function togglePin(o){
-    if(!o||!o.id)return;
-    const a=pins(),i=a.indexOf(o.id);
-    if(i>=0)a.splice(i,1);else a.unshift(o.id);
-    setPins(a);
+    if(!o||!o.root)return;
+    const was=isPin(o);
+    if(was)delete o.root.pin;
+    else o.root.pin=Date.now();
+    try{
+      if(typeof touch==='function')touch(o);
+      else if(typeof saveGame==='function')saveGame(o);
+      else if(typeof persist==='function')persist();
+    }catch(e){}
     applyPins();
     renderRes(true);
-    if(typeof toast==='function')toast(i>=0?'固定を解除しました':'棋譜を固定しました');
+    if(typeof toast==='function')toast(was?'固定を解除しました':'棋譜を固定しました（アカウントに同期されます）');
+  }
+
+  function setPinBadge(card,pinned){
+    const ex=card.querySelector('.kl-pin-badge');
+    if(pinned){
+      if(!ex){
+        const b=document.createElement('span');
+        b.className='kl-pin-badge';
+        b.innerHTML=PIN_SVG+'<span>固定</span>';
+        const ib=card.querySelector('.ib');
+        if(ib)card.insertBefore(b,ib);
+        else card.appendChild(b);
+      }
+    }else if(ex){
+      ex.remove();
+    }
   }
 
   function applyPins(){
+    migrateLocalPins();
     updateFilterUI();
     const cards=[...list.querySelectorAll('.it')];
     if(!cards.length)return;
@@ -130,19 +173,22 @@ try{const s=document.createElement('script');s.src='assets/position-editor.js';s
     cards.forEach(c=>{
       const o=c.dataset.kid?byId.get(c.dataset.kid):null;
       c.classList.toggle('kl-fhide',!!o&&!matchFilter(o));
+      const pinned=!!o&&isPin(o);
+      c.classList.toggle('kl-pin',pinned);
+      setPinBadge(c,pinned);
     });
-    const p=pins();
-    cards.forEach(c=>c.classList.toggle('kl-pin',!!c.dataset.kid&&p.indexOf(c.dataset.kid)>=0));
-    const pinned=p.map(id=>cards.find(c=>c.dataset.kid===id)).filter(Boolean);
-    if(!pinned.length)return;
-    const set=new Set(pinned);
+    const pinnedCards=cards
+      .filter(c=>{const o=c.dataset.kid?byId.get(c.dataset.kid):null;return !!o&&isPin(o)})
+      .sort((a,b)=>pinAt(byId.get(b.dataset.kid))-pinAt(byId.get(a.dataset.kid)));
+    if(!pinnedCards.length)return;
+    const set=new Set(pinnedCards);
     const others=cards.filter(c=>!set.has(c));
-    const want=pinned.concat(others);
+    const want=pinnedCards.concat(others);
     let same=true;
     for(let i=0;i<cards.length;i++)if(cards[i]!==want[i]){same=false;break}
     if(same||!others.length)return;
     const first=others[0];
-    pinned.forEach(c=>{if(first.parentNode)first.parentNode.insertBefore(c,first)});
+    pinnedCards.forEach(c=>{if(first.parentNode)first.parentNode.insertBefore(c,first)});
   }
   new MutationObserver(()=>{requestAnimationFrame(applyPins)}).observe(list,{childList:true});
 
@@ -156,16 +202,15 @@ try{const s=document.createElement('script');s.src='assets/position-editor.js';s
       resSig='';
       return;
     }
-    const p=pins();
     let arr=[];
     try{arr=G.filter(o=>!o.del&&matchFilter(o)&&norm(o.title).indexOf(q)>=0)}catch(e){}
     arr.sort((a,b)=>{
-      const pa=p.indexOf(a.id),pb=p.indexOf(b.id);
-      if((pa>=0)!==(pb>=0))return pa>=0?-1:1;
-      if(pa>=0&&pb>=0)return pa-pb;
+      const pa=pinAt(a),pb=pinAt(b);
+      if((pa>0)!==(pb>0))return pa>0?-1:1;
+      if(pa>0&&pb>0)return pb-pa;
       return (b.t||0)-(a.t||0);
     });
-    const sig=curFilter+'|'+q+'|'+arr.map(o=>o.id+':'+(o.title||'')+':'+(o.t||0)+':'+(p.indexOf(o.id)>=0?1:0)).join(',');
+    const sig=curFilter+'|'+q+'|'+arr.map(o=>o.id+':'+(o.title||'')+':'+(o.t||0)+':'+pinAt(o)).join(',');
     if(!force&&sig===resSig&&res.style.display!=='none')return;
     resSig=sig;
     list.classList.add('kl-hide');
@@ -180,7 +225,8 @@ try{const s=document.createElement('script');s.src='assets/position-editor.js';s
     }
     arr.forEach(o=>{
       const d=document.createElement('div');
-      d.className='it'+(p.indexOf(o.id)>=0?' kl-pin':'');
+      const pinned=isPin(o);
+      d.className='it'+(pinned?' kl-pin':'');
       const kc=o.kind==='practice'?' k-pr':o.kind==='joseki'?' k-jo':'';
       const ti=o.title||'(無題)';
       d.innerHTML='<span class="bk'+kc+'"></span><div class="t"><b></b><small></small></div><button type="button" class="ib" aria-label="メニュー">⋮</button>';
@@ -189,6 +235,7 @@ try{const s=document.createElement('script');s.src='assets/position-editor.js';s
       let dt='';
       try{dt=typeof fmt==='function'?fmt(o.t):''}catch(e){}
       d.querySelector('small').textContent=dt;
+      setPinBadge(d,pinned);
       d.onclick=()=>{try{openGame(o)}catch(e){}};
       d.querySelector('.ib').onclick=e=>{e.stopPropagation();try{g=o;gMenu(true)}catch(x){}};
       res.appendChild(d);
