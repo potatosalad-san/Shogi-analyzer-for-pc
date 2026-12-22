@@ -7,7 +7,7 @@ try{const s=document.createElement('script');s.src='assets/position-editor.js';s
 /* Home quick bar: continue card + search + filter + quick actions above the kifu list */
 (function(){
   'use strict';
-  const APP_VER=12;
+  const APP_VER=13;
   const list=document.getElementById('list');
   if(!list||!list.parentNode)return;
   const LS='kl_last_open';
@@ -34,8 +34,8 @@ try{const s=document.createElement('script');s.src='assets/position-editor.js';s
     +'#list.kl-hide,#list .it.kl-fhide{display:none!important}'
     +'#hq-res{display:grid;grid-template-columns:repeat(auto-fill,minmax(268px,1fr));gap:12px;padding:8px 12px 28px;max-width:980px;width:100%;margin:0 auto;box-sizing:border-box;align-content:start}'
     +'#hq-res .hq-none{grid-column:1/-1;text-align:center;color:var(--sub);padding:24px 0;font-size:14px}'
-    +'.home-panel,#list,#hq,#hq-res{touch-action:pan-x pan-y;overscroll-behavior-y:contain;-webkit-overflow-scrolling:touch}'
-    +'#list .it,#hq-res .it{position:relative;touch-action:pan-x pan-y;-webkit-tap-highlight-color:transparent;transition:opacity .12s,background .12s}'
+    +'.home-panel,#list,#hq,#hq-res{touch-action:pan-y;overscroll-behavior-y:contain;-webkit-overflow-scrolling:touch}'
+    +'#list .it,#hq-res .it{position:relative;touch-action:pan-y;-webkit-tap-highlight-color:transparent;transition:opacity .12s,background .12s}'
     +'#list .it:hover,#list .it:active,#hq-res .it:hover,#hq-res .it:active{transform:none!important}'
     +'#list .it.kl-press,#hq-res .it.kl-press{opacity:.88;background:var(--lg-surface-thin)}'
     +'#list .it>*,#hq-res .it>*{pointer-events:none}'
@@ -243,8 +243,8 @@ try{const s=document.createElement('script');s.src='assets/position-editor.js';s
   }
   inp.addEventListener('input',()=>renderRes(true));
 
-  /* Single coordinate-based pointer handling for cards: right side = menu, elsewhere = open */
-  let tdown=null,handledAt=0,syn=false,pressCard=null,manual=null;
+  /* Single coordinate-based pointer handling for cards + universal vertical scroll fallback (cards & empty space) */
+  let tdown=null,handledAt=0,syn=false,pressCard=null,tscroll=null;
   const inRect=(r,x,y,pad)=>x>=r.left-pad&&x<=r.right+pad&&y>=r.top-pad&&y<=r.bottom+pad;
   const isHome=()=>{try{return typeof view!=='undefined'&&view==='home'}catch(x){return false}};
   const cardAt=(x,y)=>{
@@ -262,9 +262,43 @@ try{const s=document.createElement('script');s.src='assets/position-editor.js';s
     pressCard=null;
     document.querySelectorAll('.ib.kl-ibp').forEach(b=>b.classList.remove('kl-ibp'));
   };
+
+  /* Touch scroll fallback: works from anywhere inside .home-panel (including card borders/blank areas), yields if native scroll is active */
+  document.addEventListener('touchstart',e=>{
+    tscroll=null;
+    if(!e.touches||e.touches.length!==1)return;
+    if(!isHome()||document.querySelector('.ov')||document.getElementById('rf-ov'))return;
+    if(e.target&&e.target.closest&&e.target.closest('input,select,textarea,#fabwrap,.hbar'))return;
+    const panel=e.target&&e.target.closest?e.target.closest('.home-panel'):null;
+    if(!panel)return;
+    const t=e.touches[0];
+    tscroll={panel:panel,sx:t.clientX,sy:t.clientY,y:t.clientY,lastST:panel.scrollTop,go:false,native:false};
+  },{capture:true,passive:true});
+  document.addEventListener('touchmove',e=>{
+    if(!tscroll||!e.touches||e.touches.length!==1)return;
+    const t=e.touches[0];
+    if(Math.abs(tscroll.panel.scrollTop-tscroll.lastST)>1){tscroll.native=true;return}
+    if(tscroll.native)return;
+    const dyAll=t.clientY-tscroll.sy,dxAll=t.clientX-tscroll.sx;
+    if(!tscroll.go){
+      if(Math.abs(dyAll)>8&&Math.abs(dyAll)>Math.abs(dxAll)){
+        tscroll.go=true;
+        tscroll.y=t.clientY;
+        tdown=null;
+        clearPress();
+      }
+      return;
+    }
+    const dy=t.clientY-tscroll.y;
+    tscroll.panel.scrollTop-=dy;
+    tscroll.lastST=tscroll.panel.scrollTop;
+    tscroll.y=t.clientY;
+  },{capture:true,passive:true});
+  document.addEventListener('touchend',()=>{tscroll=null},{capture:true,passive:true});
+  document.addEventListener('touchcancel',()=>{tscroll=null},{capture:true,passive:true});
+
   document.addEventListener('pointerdown',e=>{
     clearPress();
-    manual=null;
     if(e.pointerType==='mouse'&&e.button!==0){tdown=null;return}
     tdown={x:e.clientX,y:e.clientY,t:Date.now(),card:null,zone:null};
     if(!isHome()||document.querySelector('.ov')||document.getElementById('rf-ov'))return;
@@ -274,25 +308,14 @@ try{const s=document.createElement('script');s.src='assets/position-editor.js';s
       tdown.zone=zoneOf(c,e.clientX,e.clientY);
       if(tdown.zone==='ib'){const ib=c.querySelector('.ib');if(ib)ib.classList.add('kl-ibp')}
       else{c.classList.add('kl-press');pressCard=c}
-    }else if(e.pointerType==='touch'&&e.target&&e.target.closest&&!e.target.closest('input,button,select,textarea,.ov,#rf-ov,#fabwrap,.pill')){
-      const panel=e.target.closest('.home-panel');
-      if(panel)manual={panel:panel,x:e.clientX,y:e.clientY,sx:e.clientX,sy:e.clientY,go:false};
     }
   },true);
   document.addEventListener('pointermove',e=>{
-    if(tdown&&Math.hypot(e.clientX-tdown.x,e.clientY-tdown.y)>10)clearPress();
-    if(!manual||e.pointerType!=='touch')return;
-    const ty=e.clientY-manual.sy,tx=e.clientX-manual.sx;
-    if(!manual.go){
-      if(Math.abs(ty)>16&&Math.abs(ty)>Math.abs(tx)){manual.go=true;manual.y=e.clientY}
-      return;
-    }
-    manual.panel.scrollTop-=e.clientY-manual.y;
-    manual.y=e.clientY;
+    if(tdown&&Math.hypot(e.clientX-tdown.x,e.clientY-tdown.y)>10){tdown=null;clearPress()}
   },true);
-  document.addEventListener('pointercancel',()=>{tdown=null;manual=null;clearPress()},true);
+  document.addEventListener('pointercancel',()=>{tdown=null;clearPress()},true);
   document.addEventListener('pointerup',e=>{
-    const d=tdown;tdown=null;manual=null;
+    const d=tdown;tdown=null;
     clearPress();
     if(!d||!d.card)return;
     const maxT=d.zone==='ib'?600:270;
