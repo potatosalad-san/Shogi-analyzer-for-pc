@@ -8,7 +8,7 @@ try{const s=document.createElement('script');s.src='assets/position-editor.js';s
 /* Home quick bar: continue card + search + filter + quick actions above the kifu list */
 (function(){
   'use strict';
-  const APP_VER=19;
+  const APP_VER=20;
   const list=document.getElementById('list');
   if(!list||!list.parentNode)return;
   const LS='kl_last_open';
@@ -46,7 +46,8 @@ try{const s=document.createElement('script');s.src='assets/position-editor.js';s
     +'#list .it>.ib.kl-ibp,#hq-res .it>.ib.kl-ibp{background:var(--lg-tint-soft)}'
     +'#list .it.kl-pin,#hq-res .it.kl-pin{border-color:var(--ac)!important;box-shadow:inset 4px 0 0 var(--ac),var(--lg-shadow-sm)}'
     +'.kl-pin-badge{display:inline-flex;align-items:center;gap:3px;font-size:10.5px;font-weight:800;line-height:1;padding:3px 8px 3px 6px;border-radius:999px;background:var(--ac);color:#fff;flex:none;margin-right:2px;pointer-events:none}'
-    +'.kl-pin-badge svg{width:11px;height:11px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round;flex:none}';
+    +'.kl-pin-badge svg{width:11px;height:11px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round;flex:none}'
+    +'#fabbg{z-index:200!important}#fabwrap{z-index:201!important}';
   document.head.appendChild(css);
 
   const bar=document.createElement('div');
@@ -250,7 +251,11 @@ try{const s=document.createElement('script');s.src='assets/position-editor.js';s
   let tdown=null,handledAt=0,syn=false,pressCard=null,tscroll=null;
   const inRect=(r,x,y,pad)=>x>=r.left-pad&&x<=r.right+pad&&y>=r.top-pad&&y<=r.bottom+pad;
   const isHome=()=>{try{return typeof view!=='undefined'&&view==='home'}catch(x){return false}};
+  const isOverlayOpen=()=>!!(document.querySelector('.ov')||document.getElementById('rf-ov')||document.getElementById('gs-bg')||document.querySelector('#fabwrap.open,#fabbg.open'));
+  const isTopControl=el=>!!(el&&el.closest&&el.closest('#fabwrap,#fabbg,.fabi,#fab,.hbar,header,.ov,#rf-ov,#gs-menu,#gs-bg'));
   const cardAt=(x,y)=>{
+    const topEl=document.elementFromPoint(x,y);
+    if(isTopControl(topEl))return null;
     const root=res.style.display!=='none'?res:list;
     return [...root.querySelectorAll('.it')].find(c=>{const r=c.getBoundingClientRect();return r.width>0&&inRect(r,x,y,0)});
   };
@@ -285,8 +290,8 @@ try{const s=document.createElement('script');s.src='assets/position-editor.js';s
   document.addEventListener('touchstart',e=>{
     tscroll=null;
     if(!e.touches||e.touches.length!==1)return;
-    if(!isHome()||document.querySelector('.ov')||document.getElementById('rf-ov')||document.getElementById('gs-bg'))return;
-    if(e.target&&e.target.closest&&e.target.closest('input,select,textarea,#fabwrap,.hbar'))return;
+    if(!isHome()||isOverlayOpen()||isTopControl(e.target))return;
+    if(e.target&&e.target.closest&&e.target.closest('input,select,textarea'))return;
     const sc=findScroller(e.target);
     if(!sc||sc.scrollHeight<=sc.clientHeight+2)return;
     const t=e.touches[0];
@@ -319,8 +324,8 @@ try{const s=document.createElement('script');s.src='assets/position-editor.js';s
   document.addEventListener('pointerdown',e=>{
     clearPress();
     if(e.pointerType==='mouse'&&e.button!==0){tdown=null;return}
+    if(!isHome()||isOverlayOpen()||isTopControl(e.target)){tdown=null;return}
     tdown={x:e.clientX,y:e.clientY,t:Date.now(),card:null,zone:null};
-    if(!isHome()||document.querySelector('.ov')||document.getElementById('rf-ov')||document.getElementById('gs-bg'))return;
     const c=cardAt(e.clientX,e.clientY);
     if(c){
       tdown.card=c;
@@ -339,7 +344,7 @@ try{const s=document.createElement('script');s.src='assets/position-editor.js';s
     if(!d||!d.card)return;
     const maxT=d.zone==='ib'?600:270;
     if(Math.hypot(e.clientX-d.x,e.clientY-d.y)>10||Date.now()-d.t>maxT)return;
-    if(!isHome()||document.querySelector('.ov')||document.getElementById('rf-ov')||document.getElementById('gs-bg'))return;
+    if(!isHome()||isOverlayOpen()||isTopControl(e.target))return;
     const c=cardAt(e.clientX,e.clientY);
     if(!c||c!==d.card)return;
     const target=d.zone==='ib'?c.querySelector('.ib'):c;
@@ -351,6 +356,7 @@ try{const s=document.createElement('script');s.src='assets/position-editor.js';s
   },true);
   document.addEventListener('click',e=>{
     if(syn)return;
+    if(isTopControl(e.target)||isOverlayOpen())return;
     if(Date.now()-handledAt<450){e.stopImmediatePropagation();e.preventDefault();return}
     const c=e.target&&e.target.closest?e.target.closest('#list .it,#hq-res .it'):null;
     if(!c)return;
