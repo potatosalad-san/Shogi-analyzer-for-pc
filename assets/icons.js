@@ -52,8 +52,44 @@
   const BTN={bk:['back','戻る'],undo:['undo','変更を戻す'],redo:['redo','変更を進める'],mn:['dots','メニュー'],'lp-eng':['sliders','エンジン設定'],b0:['first','最初の手'],b1:['prev','1手戻る'],b2:['next','1手進む'],b3:['last','最後の手'],fl:['flip','盤面を反転'],ba:['chart','解析'],tb:['tree','分岐ツリー']};
   const TAB={nki:['book','棋譜'],ntr:['target','練習'],ntrsh:['trash','ごみ箱'],nhint:['bulb','ヒント'],nst:['cog','設定'],nlic:['shield','ライセンス']};
   const FAB={fa4:'piece',fa3:'tray',fa2:'clip',fa1:'plus',fa5:'folderplus'};
-  const ROW={'棋譜を固定':'pin','固定を解除':'pinOff','区分を設定（実戦 / 定跡）':'tag','設定（書体・色・判定）':'cog','この棋譜で手順練習':'target','実戦の振り返り（ミス一覧）':'clock','研究棋譜に取り込む（初見の変化）':'merge','自分の手番を設定':'user','フォルダへ移動':'folder','名前を変更':'pencil','書き出し・コピー':'share','ごみ箱へ移動':'trash','エンジンの選択':'cpu','今すぐ同期':'cloudok','ログアウト':'login'};
+  const ROW={
+    '設定':'cog',
+    'ヒント':'bulb',
+    'ライセンス':'shield',
+    'AI設定':'sliders',
+    '探索の設定':'sliders',
+    '探索の設定（AI）':'sliders',
+    '探索の設定（時間・深さ・スレッド・ハッシュ）':'sliders',
+    '棋譜を固定':'pin',
+    '固定を解除':'pinOff',
+    '区分を設定（実戦 / 定跡）':'tag',
+    '設定（書体・色・判定）':'cog',
+    'この棋譜で手順練習':'target',
+    '実戦の振り返り（ミス一覧）':'clock',
+    '研究棋譜に取り込む（初見の変化）':'merge',
+    '自分の手番を設定':'user',
+    'フォルダへ移動':'folder',
+    '名前を変更':'pencil',
+    '書き出し・コピー':'share',
+    'ごみ箱へ移動':'trash',
+    'エンジンの選択':'cpu',
+    '今すぐ同期':'cloudok',
+    'ログアウト':'login'
+  };
   const CS={off:['login','ログイン'],sync:['flip','同期中','ic-spin'],wait:['cloud','同期待ち','ic-pulse'],ok:['cloudok','同期済み'],err:['warn','同期エラー']};
+
+  function rowIcon(t){
+    if(ROW[t])return ROW[t];
+    if(t.indexOf('探索の設定')===0||t.indexOf('AI設定')===0)return 'sliders';
+    if(t.indexOf('書き出し')>=0)return 'share';
+    if(t.indexOf('コピー')>=0)return 'clip';
+    if(t.indexOf('ファイル保存')>=0||t.indexOf('ダウンロード')>=0)return 'tray';
+    if(t.indexOf('ごみ箱')>=0||t.indexOf('削除')>=0)return 'trash';
+    if(t.indexOf('フォルダ')>=0)return 'folder';
+    if(t.indexOf('局面')>=0)return 'piece';
+    if(t.indexOf('設定')>=0)return 'cog';
+    return null;
+  }
 
   function cloud(){
     const b=document.getElementById('cs');if(!b)return;
@@ -82,8 +118,8 @@
     });
     document.querySelectorAll('.ov .sh > div').forEach(d=>{
       if(d.dataset.ic||d.children.length)return;
-      let t=d.textContent.trim(),n=ROW[t];
-      if(!n&&t.indexOf('探索の設定')===0)n='sliders';
+      const t=d.textContent.trim();
+      const n=rowIcon(t);
       if(!n)return;
       d.dataset.ic='1';d.classList.add('icr');
       d.innerHTML=ic(n)+'<span>'+t+'</span>';
