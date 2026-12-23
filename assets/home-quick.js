@@ -9,7 +9,7 @@ try{const s=document.createElement('script');s.src='assets/position-editor.js';s
 /* Home quick bar: continue card + search + filter + quick actions above the kifu list */
 (function(){
   'use strict';
-  const APP_VER=24;
+  const APP_VER=25;
   const list=document.getElementById('list');
   if(!list||!list.parentNode)return;
   const LS='kl_last_open';
@@ -37,6 +37,7 @@ try{const s=document.createElement('script');s.src='assets/position-editor.js';s
     +'#homeTabs{flex-wrap:nowrap!important;justify-content:center}'
     +'#nhint,#nst,#nlic{display:none!important}'
     +'#home:not([data-subtab]) #p-hint,#home:not([data-subtab]) #p-settings,#home:not([data-subtab]) #p-license{display:none!important}'
+    +'#home[data-subtab] .hbar,#home[data-subtab] #fabwrap,#home[data-subtab] #fabbg{display:none!important}'
     +'#home[data-subtab] #p-list,#home[data-subtab] #p-practice,#home[data-subtab] #p-trash{display:none!important}'
     +'#home[data-subtab="hint"] #p-settings,#home[data-subtab="hint"] #p-license{display:none!important}'
     +'#home[data-subtab="settings"] #p-hint,#home[data-subtab="settings"] #p-license{display:none!important}'
@@ -59,24 +60,50 @@ try{const s=document.createElement('script');s.src='assets/position-editor.js';s
     +'#fabbg{z-index:200!important}#fabwrap{z-index:201!important}';
   document.head.appendChild(css);
 
-  /* Isolate hint/settings/license panels from horizontal swipe; show only when opened from menu */
+  /* Isolate hint/settings/license panels with dedicated back arrow & header title */
   const homeSec=document.getElementById('home');
   const homeSlider=document.getElementById('homeSlider');
-  const SUBTABS=new Set(['hint','settings','license']);
+  const bkBtn=document.getElementById('bk');
+  const ttlEl=document.getElementById('ttl');
+  const SUB_TITLES={hint:'ヒント',settings:'設定',license:'ライセンス'};
+  let lastMainTab='list';
+
+  function syncSubHeader(sub){
+    if(typeof view!=='undefined'&&view!=='home')return;
+    if(sub&&SUB_TITLES[sub]){
+      if(bkBtn)bkBtn.style.display='';
+      if(ttlEl)ttlEl.textContent=SUB_TITLES[sub];
+    }else{
+      if(bkBtn)bkBtn.style.display='none';
+      if(ttlEl)ttlEl.textContent='棋譜ラボ';
+    }
+  }
   if(typeof window.setHomeTab==='function'&&!window.setHomeTab._klSubHooked){
     const oSetHomeTab=window.setHomeTab;
     window.setHomeTab=function(t,smooth){
       if(homeSec){
-        if(SUBTABS.has(t)){
+        if(SUB_TITLES[t]){
           homeSec.setAttribute('data-subtab',t);
           if(homeSlider)homeSlider.scrollLeft=0;
+          syncSubHeader(t);
         }else{
+          lastMainTab=t||'list';
           homeSec.removeAttribute('data-subtab');
+          syncSubHeader(null);
         }
       }
       return oSetHomeTab.apply(this,arguments);
     };
     window.setHomeTab._klSubHooked=true;
+  }
+  if(bkBtn){
+    bkBtn.addEventListener('click',e=>{
+      if(typeof view!=='undefined'&&view==='home'&&homeSec&&homeSec.hasAttribute('data-subtab')){
+        e.stopImmediatePropagation();
+        e.preventDefault();
+        if(typeof setHomeTab==='function')setHomeTab(lastMainTab||'list',false);
+      }
+    },true);
   }
 
   /* Home top-right three-dot menu: include Settings, Hint, License (moved from tab bar) */
@@ -98,7 +125,7 @@ try{const s=document.createElement('script');s.src='assets/position-editor.js';s
     };
   }
 
-  /* Logout confirmation + pre-logout cloud sync + reset local state; re-login restores from cloud */
+  /* Logout confirmation + pre-logout cloud sync + reset local state; re-login restores on sync completion */
   function clearLocalUserData(){
     try{if(Array.isArray(G))G.length=0}catch(e){}
     try{g=null;cur=null;sel=null;HF=null}catch(e){}
@@ -119,14 +146,27 @@ try{const s=document.createElement('script');s.src='assets/position-editor.js';s
       G.forEach(o=>{if(o&&!o.del&&o.fd)addFolder(o.fd)});
     }catch(e){}
   }
+  function afterSyncRestore(){
+    restoreFoldersFromGames();
+    try{if(typeof render==='function')render()}catch(e){}
+    try{refresh();applyPins();renderRes(true)}catch(e){}
+  }
   function hookAuth(){
+    if(typeof window.sync==='function'&&!window.sync._klHooked){
+      const oSync=window.sync;
+      window.sync=function(){
+        const p=oSync.apply(this,arguments);
+        return Promise.resolve(p).finally(()=>{afterSyncRestore()});
+      };
+      window.sync._klHooked=true;
+    }
     if(typeof window.fbLogout==='function'&&!window.fbLogout._klHooked){
       const oLogout=window.fbLogout;
       const doLogout=async()=>{
         try{
-          if(navigator.onLine&&typeof sync==='function'){
+          if(navigator.onLine&&typeof window.sync==='function'){
             if(typeof toast==='function')toast('同期してからログアウトしています…');
-            await Promise.race([Promise.resolve(sync()),new Promise(r=>setTimeout(r,3000))]);
+            await Promise.race([Promise.resolve(window.sync()),new Promise(r=>setTimeout(r,3000))]);
           }
         }catch(e){}
         const p=oLogout.apply(window,[]);
@@ -149,29 +189,11 @@ try{const s=document.createElement('script');s.src='assets/position-editor.js';s
       };
       window.fbLogout._klHooked=true;
     }
-    if(typeof window.onLogin==='function'&&!window.onLogin._klHooked){
-      const oLogin=window.onLogin;
-      window.onLogin=function(){
-        const r=oLogin.apply(this,arguments);
-        setTimeout(()=>{
-          restoreFoldersFromGames();
-          try{if(typeof render==='function')render()}catch(e){}
-          try{refresh();applyPins();renderRes(true)}catch(e){}
-        },1200);
-        setTimeout(()=>{
-          restoreFoldersFromGames();
-          try{if(typeof render==='function')render()}catch(e){}
-          try{refresh();applyPins();renderRes(true)}catch(e){}
-        },3000);
-        return r;
-      };
-      window.onLogin._klHooked=true;
-    }
   }
   hookAuth();
   const authTimer=setInterval(()=>{
     hookAuth();
-    if(window.fbLogout&&window.fbLogout._klHooked&&window.onLogin&&window.onLogin._klHooked)clearInterval(authTimer);
+    if(window.fbLogout&&window.fbLogout._klHooked&&window.sync&&window.sync._klHooked)clearInterval(authTimer);
   },500);
 
   const bar=document.createElement('div');
@@ -284,9 +306,18 @@ try{const s=document.createElement('script');s.src='assets/position-editor.js';s
     }
   }
 
+  function updateEmptyNotice(){
+    [...list.children].forEach(el=>{
+      if(!el.classList.contains('it')&&el.textContent&&el.textContent.indexOf('右下の「＋」から作成してください')>=0){
+        el.textContent='棋譜がありません。上のボタン、または右下の「＋」から作成・取り込みできます。';
+      }
+    });
+  }
+
   function applyPins(){
     migrateLocalPins();
     updateFilterUI();
+    updateEmptyNotice();
     const cards=[...list.querySelectorAll('.it')];
     if(!cards.length)return;
     let exp=[];

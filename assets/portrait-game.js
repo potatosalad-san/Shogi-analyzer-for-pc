@@ -21,36 +21,6 @@
     +'}';
   document.head.appendChild(css);
 
-  /* Track whether #game is active so CSS only applies while viewing a kifu */
-  const syncBodyClass=()=>{
-    document.body.classList.toggle('kl-game-on',gm.classList.contains('on'));
-  };
-  new MutationObserver(syncBodyClass).observe(gm,{attributes:true,attributeFilter:['class']});
-  syncBodyClass();
-
-  /* Merge "書き出し・コピー" into the 3-dot menu when viewing a kifu in portrait mode */
-  function hookSheet(){
-    if(typeof window.sheet!=='function'||window.sheet._klPortraitHooked)return;
-    const oSheet=window.sheet;
-    window.sheet=function(items){
-      try{
-        if(isPortrait()&&typeof view!=='undefined'&&view==='game'&&Array.isArray(items)
-          &&typeof exportMenu==='function'
-          &&items.some(i=>i&&i[0]==='名前を変更')
-          &&!items.some(i=>i&&i[0]==='書き出し・コピー')){
-          const idx=items.findIndex(i=>i&&i[0]==='名前を変更');
-          const copy=items.slice();
-          copy.splice(idx>=0?idx+1:copy.length,0,['書き出し・コピー',exportMenu]);
-          items=copy;
-        }
-      }catch(e){}
-      return oSheet.call(this,items);
-    };
-    window.sheet._klPortraitHooked=true;
-  }
-  hookSheet();
-  setTimeout(hookSheet,600);
-
   /* Proportional board resize down to completely hidden (0px) in portrait mode */
   const MIN_NATIVE=150;
   let curPx=null;
@@ -111,6 +81,41 @@
     });
     if(typeof drawArrows==='function')try{drawArrows()}catch(e){}
   }
+
+  /* Track whether #game is active; auto-restore board if it was completely hidden when leaving a kifu */
+  const syncBodyClass=()=>{
+    const active=gm.classList.contains('on');
+    document.body.classList.toggle('kl-game-on',active);
+    if(!active&&gm.classList.contains('kl-bhide')){
+      baseScaleH=0;
+      applyBoardSize(null);
+    }
+  };
+  new MutationObserver(syncBodyClass).observe(gm,{attributes:true,attributeFilter:['class']});
+  syncBodyClass();
+
+  /* Merge "書き出し・コピー" into the 3-dot menu when viewing a kifu in portrait mode */
+  function hookSheet(){
+    if(typeof window.sheet!=='function'||window.sheet._klPortraitHooked)return;
+    const oSheet=window.sheet;
+    window.sheet=function(items){
+      try{
+        if(isPortrait()&&typeof view!=='undefined'&&view==='game'&&Array.isArray(items)
+          &&typeof exportMenu==='function'
+          &&items.some(i=>i&&i[0]==='名前を変更')
+          &&!items.some(i=>i&&i[0]==='書き出し・コピー')){
+          const idx=items.findIndex(i=>i&&i[0]==='名前を変更');
+          const copy=items.slice();
+          copy.splice(idx>=0?idx+1:copy.length,0,['書き出し・コピー',exportMenu]);
+          items=copy;
+        }
+      }catch(e){}
+      return oSheet.call(this,items);
+    };
+    window.sheet._klPortraitHooked=true;
+  }
+  hookSheet();
+  setTimeout(hookSheet,600);
 
   let drag=null,lastTap=0;
   sp.addEventListener('pointerdown',e=>{
