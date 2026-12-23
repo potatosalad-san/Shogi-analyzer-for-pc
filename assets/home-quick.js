@@ -8,7 +8,7 @@ try{const s=document.createElement('script');s.src='assets/position-editor.js';s
 /* Home quick bar: continue card + search + filter + quick actions above the kifu list */
 (function(){
   'use strict';
-  const APP_VER=20;
+  const APP_VER=21;
   const list=document.getElementById('list');
   if(!list||!list.parentNode)return;
   const LS='kl_last_open';
@@ -32,6 +32,8 @@ try{const s=document.createElement('script');s.src='assets/position-editor.js';s
     +'#hq .hq-flt button{flex:1;border:0;border-radius:999px;padding:6px 8px;font-size:12px;font-weight:700;cursor:pointer;background:transparent;color:var(--sub);transition:background .15s,color .15s;white-space:nowrap}'
     +'#hq .hq-flt button.on{background:var(--ac);color:#fff}'
     +'#hq .hq-ver{align-self:flex-end;font-size:11px;font-weight:700;color:var(--sub);opacity:.85;letter-spacing:.03em}'
+    +'#homeTabs{flex-wrap:nowrap!important;justify-content:center}'
+    +'#nhint,#nst,#nlic{display:none!important}'
     +'#list.kl-hide,#list .it.kl-fhide{display:none!important}'
     +'#hq-res{display:grid;grid-template-columns:repeat(auto-fill,minmax(268px,1fr));gap:12px;padding:8px 12px 28px;max-width:980px;width:100%;margin:0 auto;box-sizing:border-box;align-content:start}'
     +'#hq-res .hq-none{grid-column:1/-1;text-align:center;color:var(--sub);padding:24px 0;font-size:14px}'
@@ -49,6 +51,84 @@ try{const s=document.createElement('script');s.src='assets/position-editor.js';s
     +'.kl-pin-badge svg{width:11px;height:11px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round;flex:none}'
     +'#fabbg{z-index:200!important}#fabwrap{z-index:201!important}';
   document.head.appendChild(css);
+
+  /* Home top-right three-dot menu: include Settings, Hint, License (moved from tab bar) */
+  const mnBtn=document.getElementById('mn');
+  if(mnBtn){
+    const origMn=mnBtn.onclick;
+    mnBtn.onclick=function(e){
+      if(typeof view!=='undefined'&&view==='home'&&typeof sheet==='function'){
+        const items=[
+          ['設定',()=>{if(typeof setHomeTab==='function')setHomeTab('settings')}],
+          ['ヒント',()=>{if(typeof setHomeTab==='function')setHomeTab('hint')}],
+          ['ライセンス',()=>{if(typeof setHomeTab==='function')setHomeTab('license')}]
+        ];
+        if(typeof aiDlg==='function')items.push(['探索の設定（AI）',()=>aiDlg()]);
+        sheet(items);
+        return;
+      }
+      if(typeof origMn==='function')return origMn.apply(this,arguments);
+    };
+  }
+
+  /* Logout resets local kifu/folders to a fresh empty guest state; re-login restores from cloud */
+  function clearLocalUserData(){
+    try{if(Array.isArray(G))G.length=0}catch(e){}
+    try{g=null;cur=null;sel=null;HF=null}catch(e){}
+    try{
+      localStorage.removeItem('kifu');
+      localStorage.removeItem('kfld');
+      localStorage.removeItem(LS);
+      localStorage.removeItem(PK);
+    }catch(e){}
+    try{if(typeof show==='function'&&typeof view!=='undefined'&&view!=='home')show('home')}catch(e){}
+    try{if(typeof setHomeTab==='function')setHomeTab('list',false)}catch(e){}
+    try{if(typeof render==='function')render()}catch(e){}
+    try{refresh();applyPins();renderRes(true)}catch(e){}
+  }
+  function restoreFoldersFromGames(){
+    try{
+      if(!Array.isArray(G)||typeof addFolder!=='function')return;
+      G.forEach(o=>{if(o&&!o.del&&o.fd)addFolder(o.fd)});
+    }catch(e){}
+  }
+  function hookAuth(){
+    if(typeof window.fbLogout==='function'&&!window.fbLogout._klHooked){
+      const oLogout=window.fbLogout;
+      window.fbLogout=function(){
+        const p=oLogout.apply(this,arguments);
+        Promise.resolve(p).finally(()=>{
+          clearLocalUserData();
+          if(typeof toast==='function')toast('ログアウトしました（初期状態にリセットされました）');
+        });
+        return p;
+      };
+      window.fbLogout._klHooked=true;
+    }
+    if(typeof window.onLogin==='function'&&!window.onLogin._klHooked){
+      const oLogin=window.onLogin;
+      window.onLogin=function(){
+        const r=oLogin.apply(this,arguments);
+        setTimeout(()=>{
+          restoreFoldersFromGames();
+          try{if(typeof render==='function')render()}catch(e){}
+          try{refresh();applyPins();renderRes(true)}catch(e){}
+        },1200);
+        setTimeout(()=>{
+          restoreFoldersFromGames();
+          try{if(typeof render==='function')render()}catch(e){}
+          try{refresh();applyPins();renderRes(true)}catch(e){}
+        },3000);
+        return r;
+      };
+      window.onLogin._klHooked=true;
+    }
+  }
+  hookAuth();
+  const authTimer=setInterval(()=>{
+    hookAuth();
+    if(window.fbLogout&&window.fbLogout._klHooked&&window.onLogin&&window.onLogin._klHooked)clearInterval(authTimer);
+  },500);
 
   const bar=document.createElement('div');
   bar.id='hq';
