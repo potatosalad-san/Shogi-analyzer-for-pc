@@ -9,7 +9,7 @@ try{const s=document.createElement('script');s.src='assets/position-editor.js';s
 /* Home quick bar: continue card + search + filter + quick actions above the kifu list */
 (function(){
   'use strict';
-  const APP_VER=23;
+  const APP_VER=24;
   const list=document.getElementById('list');
   if(!list||!list.parentNode)return;
   const LS='kl_last_open';
@@ -33,8 +33,14 @@ try{const s=document.createElement('script');s.src='assets/position-editor.js';s
     +'#hq .hq-flt button{flex:1;border:0;border-radius:999px;padding:6px 8px;font-size:12px;font-weight:700;cursor:pointer;background:transparent;color:var(--sub);transition:background .15s,color .15s;white-space:nowrap}'
     +'#hq .hq-flt button.on{background:var(--ac);color:#fff}'
     +'#hq .hq-ver{align-self:flex-end;font-size:11px;font-weight:700;color:var(--sub);opacity:.85;letter-spacing:.03em}'
+    +'#hq.kl-empty #hq-s,#hq.kl-empty #hq-flt{display:none!important}'
     +'#homeTabs{flex-wrap:nowrap!important;justify-content:center}'
     +'#nhint,#nst,#nlic{display:none!important}'
+    +'#home:not([data-subtab]) #p-hint,#home:not([data-subtab]) #p-settings,#home:not([data-subtab]) #p-license{display:none!important}'
+    +'#home[data-subtab] #p-list,#home[data-subtab] #p-practice,#home[data-subtab] #p-trash{display:none!important}'
+    +'#home[data-subtab="hint"] #p-settings,#home[data-subtab="hint"] #p-license{display:none!important}'
+    +'#home[data-subtab="settings"] #p-hint,#home[data-subtab="settings"] #p-license{display:none!important}'
+    +'#home[data-subtab="license"] #p-hint,#home[data-subtab="license"] #p-settings{display:none!important}'
     +'#list.kl-hide,#list .it.kl-fhide{display:none!important}'
     +'#hq-res{display:grid;grid-template-columns:repeat(auto-fill,minmax(268px,1fr));gap:12px;padding:8px 12px 28px;max-width:980px;width:100%;margin:0 auto;box-sizing:border-box;align-content:start}'
     +'#hq-res .hq-none{grid-column:1/-1;text-align:center;color:var(--sub);padding:24px 0;font-size:14px}'
@@ -53,6 +59,26 @@ try{const s=document.createElement('script');s.src='assets/position-editor.js';s
     +'#fabbg{z-index:200!important}#fabwrap{z-index:201!important}';
   document.head.appendChild(css);
 
+  /* Isolate hint/settings/license panels from horizontal swipe; show only when opened from menu */
+  const homeSec=document.getElementById('home');
+  const homeSlider=document.getElementById('homeSlider');
+  const SUBTABS=new Set(['hint','settings','license']);
+  if(typeof window.setHomeTab==='function'&&!window.setHomeTab._klSubHooked){
+    const oSetHomeTab=window.setHomeTab;
+    window.setHomeTab=function(t,smooth){
+      if(homeSec){
+        if(SUBTABS.has(t)){
+          homeSec.setAttribute('data-subtab',t);
+          if(homeSlider)homeSlider.scrollLeft=0;
+        }else{
+          homeSec.removeAttribute('data-subtab');
+        }
+      }
+      return oSetHomeTab.apply(this,arguments);
+    };
+    window.setHomeTab._klSubHooked=true;
+  }
+
   /* Home top-right three-dot menu: include Settings, Hint, License (moved from tab bar) */
   const mnBtn=document.getElementById('mn');
   if(mnBtn){
@@ -60,9 +86,9 @@ try{const s=document.createElement('script');s.src='assets/position-editor.js';s
     mnBtn.onclick=function(e){
       if(typeof view!=='undefined'&&view==='home'&&typeof sheet==='function'){
         const items=[
-          ['設定',()=>{if(typeof setHomeTab==='function')setHomeTab('settings')}],
-          ['ヒント',()=>{if(typeof setHomeTab==='function')setHomeTab('hint')}],
-          ['ライセンス',()=>{if(typeof setHomeTab==='function')setHomeTab('license')}]
+          ['設定',()=>{if(typeof setHomeTab==='function')setHomeTab('settings',false)}],
+          ['ヒント',()=>{if(typeof setHomeTab==='function')setHomeTab('hint',false)}],
+          ['ライセンス',()=>{if(typeof setHomeTab==='function')setHomeTab('license',false)}]
         ];
         if(typeof aiDlg==='function')items.push(['探索の設定（AI）',()=>aiDlg()]);
         sheet(items);
@@ -72,7 +98,7 @@ try{const s=document.createElement('script');s.src='assets/position-editor.js';s
     };
   }
 
-  /* Logout resets local kifu/folders to a fresh empty guest state; re-login restores from cloud */
+  /* Logout confirmation + pre-logout cloud sync + reset local state; re-login restores from cloud */
   function clearLocalUserData(){
     try{if(Array.isArray(G))G.length=0}catch(e){}
     try{g=null;cur=null;sel=null;HF=null}catch(e){}
@@ -96,13 +122,30 @@ try{const s=document.createElement('script');s.src='assets/position-editor.js';s
   function hookAuth(){
     if(typeof window.fbLogout==='function'&&!window.fbLogout._klHooked){
       const oLogout=window.fbLogout;
-      window.fbLogout=function(){
-        const p=oLogout.apply(this,arguments);
+      const doLogout=async()=>{
+        try{
+          if(navigator.onLine&&typeof sync==='function'){
+            if(typeof toast==='function')toast('同期してからログアウトしています…');
+            await Promise.race([Promise.resolve(sync()),new Promise(r=>setTimeout(r,3000))]);
+          }
+        }catch(e){}
+        const p=oLogout.apply(window,[]);
         Promise.resolve(p).finally(()=>{
           clearLocalUserData();
           if(typeof toast==='function')toast('ログアウトしました（初期状態にリセットされました）');
         });
         return p;
+      };
+      window.fbLogout=function(){
+        if(typeof sheet==='function'){
+          sheet([
+            ['ログアウトしますか？（端末の棋譜は初期状態に戻ります）',()=>{}],
+            ['同期してログアウト',()=>doLogout(),'dg'],
+            ['キャンセル',()=>{}]
+          ]);
+          return;
+        }
+        return doLogout();
       };
       window.fbLogout._klHooked=true;
     }
@@ -153,13 +196,16 @@ try{const s=document.createElement('script');s.src='assets/position-editor.js';s
     return true;
   };
   function updateFilterUI(){
-    let allC=0,stC=0,prC=0;
+    let allC=0,stC=0,prC=0,totalActive=0;
     try{
-      const act=G.filter(o=>!o.del&&((o.fd||null)===(HF||null)));
+      const allAct=G.filter(o=>!o.del);
+      totalActive=allAct.length;
+      const act=allAct.filter(o=>((o.fd||null)===(HF||null)));
       allC=act.length;
       prC=act.filter(o=>o.kind==='practice').length;
       stC=allC-prC;
     }catch(e){}
+    bar.classList.toggle('kl-empty',totalActive===0);
     fltBtns.forEach(b=>{
       const f=b.dataset.f;
       b.classList.toggle('on',f===curFilter);

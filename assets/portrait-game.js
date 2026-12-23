@@ -15,6 +15,9 @@
     +'  body.kl-game-on #cs,body.kl-game-on #expb{display:none!important}'
     +'  #game.kl-bhide #bw{height:0!important;min-height:0!important;padding:0!important;margin:0!important;border-width:0!important;opacity:0!important;overflow:hidden!important;pointer-events:none!important;box-shadow:none!important}'
     +'  #game.kl-bscale #bw{overflow:hidden!important;align-items:flex-start!important;justify-content:center!important}'
+    +'  #game.kl-bhide #split{height:34px!important;cursor:pointer}'
+    +'  #game.kl-bhide #split span{display:none!important}'
+    +'  #game.kl-bhide #split::after{content:"盤面を表示 ⌄";display:inline-flex;align-items:center;gap:4px;font-size:12px;font-weight:700;color:var(--ac);padding:4px 14px;border-radius:999px;background:var(--lg-surface);border:1px solid var(--lg-border);box-shadow:var(--lg-shadow-sm)}'
     +'}';
   document.head.appendChild(css);
 
@@ -114,8 +117,9 @@
     if(!isPortrait()||!gm.classList.contains('on'))return;
     e.stopImmediatePropagation();
     e.preventDefault();
+    const wasHidden=gm.classList.contains('kl-bhide');
     const now=Date.now();
-    if(now-lastTap<320){
+    if(!wasHidden&&now-lastTap<320){
       lastTap=0;
       baseScaleH=0;
       applyBoardSize(null);
@@ -124,7 +128,7 @@
     lastTap=now;
     const startW=curPx!=null?curPx:(bd.clientWidth||260);
     const maxW=Math.max(240,Math.min(window.innerWidth-60,Math.round(window.innerHeight*0.66)));
-    drag={y:e.clientY,w:startW,max:maxW,id:e.pointerId};
+    drag={y:e.clientY,w:startW,max:maxW,id:e.pointerId,moved:false,wasHidden:wasHidden};
     sp.classList.add('on');
     try{sp.setPointerCapture(e.pointerId)}catch(x){}
   },true);
@@ -133,6 +137,7 @@
     if(!drag||e.pointerId!==drag.id)return;
     e.stopImmediatePropagation();
     e.preventDefault();
+    if(Math.abs(e.clientY-drag.y)>8)drag.moved=true;
     const next=Math.max(0,Math.min(drag.max,drag.w+(e.clientY-drag.y)));
     applyBoardSize(next);
   },true);
@@ -140,8 +145,14 @@
   const endDrag=e=>{
     if(!drag||(e&&e.pointerId!==drag.id))return;
     if(e)e.stopImmediatePropagation();
+    const d=drag;
     drag=null;
     sp.classList.remove('on');
+    if(d.wasHidden&&!d.moved){
+      baseScaleH=0;
+      applyBoardSize(null);
+      return;
+    }
     if(curPx!=null&&curPx<=18)applyBoardSize(0);
   };
   sp.addEventListener('pointerup',endDrag,true);
