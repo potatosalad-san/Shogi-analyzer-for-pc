@@ -9,7 +9,7 @@ try{const s=document.createElement('script');s.src='assets/position-editor.js';s
 /* Home quick bar: continue card + search + filter + quick actions above the kifu list */
 (function(){
   'use strict';
-  const APP_VER=25;
+  const APP_VER=26;
   const list=document.getElementById('list');
   if(!list||!list.parentNode)return;
   const LS='kl_last_open';
@@ -57,7 +57,8 @@ try{const s=document.createElement('script');s.src='assets/position-editor.js';s
     +'#list .it.kl-pin,#hq-res .it.kl-pin{border-color:var(--ac)!important;box-shadow:inset 4px 0 0 var(--ac),var(--lg-shadow-sm)}'
     +'.kl-pin-badge{display:inline-flex;align-items:center;gap:3px;font-size:10.5px;font-weight:800;line-height:1;padding:3px 8px 3px 6px;border-radius:999px;background:var(--ac);color:#fff;flex:none;margin-right:2px;pointer-events:none}'
     +'.kl-pin-badge svg{width:11px;height:11px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round;flex:none}'
-    +'#fabbg{z-index:200!important}#fabwrap{z-index:201!important}';
+    +'#fabbg{z-index:200!important}#fabwrap{z-index:201!important;pointer-events:none!important}'
+    +'#fab,#fabwrap.open #fabmenu,#fabwrap.open .fabi{pointer-events:auto!important}';
   document.head.appendChild(css);
 
   /* Isolate hint/settings/license panels with dedicated back arrow & header title */
@@ -410,7 +411,7 @@ try{const s=document.createElement('script');s.src='assets/position-editor.js';s
   const inRect=(r,x,y,pad)=>x>=r.left-pad&&x<=r.right+pad&&y>=r.top-pad&&y<=r.bottom+pad;
   const isHome=()=>{try{return typeof view!=='undefined'&&view==='home'}catch(x){return false}};
   const isOverlayOpen=()=>!!(document.querySelector('.ov')||document.getElementById('rf-ov')||document.getElementById('gs-bg')||document.querySelector('#fabwrap.open,#fabbg.open'));
-  const isTopControl=el=>!!(el&&el.closest&&el.closest('#fabwrap,#fabbg,.fabi,#fab,.hbar,header,.ov,#rf-ov,#gs-menu,#gs-bg'));
+  const isTopControl=el=>!!(el&&el.closest&&el.closest('#fab,#fabwrap.open,#fabbg.open,.hbar,header,.ov,#rf-ov,#gs-menu,#gs-bg'));
   const cardAt=(x,y)=>{
     const topEl=document.elementFromPoint(x,y);
     if(isTopControl(topEl))return null;
