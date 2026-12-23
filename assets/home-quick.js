@@ -3,12 +3,13 @@ try{const s=document.createElement('script');s.src='assets/header-play.js';s.def
 try{const s=document.createElement('script');s.src='assets/analysis-fix.js';s.defer=true;document.head.appendChild(s)}catch(x){}
 try{const s=document.createElement('script');s.src='assets/ref-system.js';s.defer=true;document.head.appendChild(s)}catch(x){}
 try{const s=document.createElement('script');s.src='assets/glass-select.js';s.defer=true;document.head.appendChild(s)}catch(x){}
+try{const s=document.createElement('script');s.src='assets/portrait-game.js';s.defer=true;document.head.appendChild(s)}catch(x){}
 try{['icon','shortcut icon','apple-touch-icon'].forEach(r=>document.querySelectorAll('link[rel="'+r+'"]').forEach(e=>e.remove()));[['icon','image/png'],['apple-touch-icon','']].forEach(a=>{const l=document.createElement('link');l.rel=a[0];if(a[1])l.type=a[1];l.href='assets/icon.png';document.head.appendChild(l)})}catch(x){}
 try{const s=document.createElement('script');s.src='assets/position-editor.js';s.defer=true;document.head.appendChild(s)}catch(x){}
 /* Home quick bar: continue card + search + filter + quick actions above the kifu list */
 (function(){
   'use strict';
-  const APP_VER=21;
+  const APP_VER=22;
   const list=document.getElementById('list');
   if(!list||!list.parentNode)return;
   const LS='kl_last_open';
