@@ -489,3 +489,39 @@
   .rsz-h:hover::after,.rsz-h.active::after{background:var(--ac);width:72px}
   .rsz-bd{position:absolute;left:0;right:0;bottom:-5px}
 }
+
+/* ===== ダークモード視認性・アクセントカラー調整 ===== */
+@media(prefers-color-scheme:dark){
+  :root:not([data-theme="light"]){
+    --ac:#3496a0;
+    --ac-rgb:52, 150, 160;
+    --bd:rgba(52, 150, 160, 0.22);
+    --lg-tint-soft:rgba(52, 150, 160, 0.20);
+  }
+  :root:not([data-theme="light"]) .mv.ax,
+  :root:not([data-theme="light"]) .mv.ax.cu{
+    color:#fff!important;
+  }
+  :root:not([data-theme="light"]) .mv.sg{
+    color:#e8f5e9!important;
+  }
+  :root:not([data-theme="light"]) #an .card b[style*="33691e"]{
+    color:#e8f5e9!important;
+  }
+}
+:root[data-theme="dark"]{
+  --ac:#3496a0;
+  --ac-rgb:52, 150, 160;
+  --bd:rgba(52, 150, 160, 0.22);
+  --lg-tint-soft:rgba(52, 150, 160, 0.20);
+}
+:root[data-theme="dark"] .mv.ax,
+:root[data-theme="dark"] .mv.ax.cu{
+  color:#fff!important;
+}
+:root[data-theme="dark"] .mv.sg{
+  color:#e8f5e9!important;
+}
+:root[data-theme="dark"] #an .card b[style*="33691e"]{
+  color:#e8f5e9!important;
+}
