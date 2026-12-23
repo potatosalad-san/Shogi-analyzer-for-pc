@@ -9,7 +9,7 @@ try{const s=document.createElement('script');s.src='assets/position-editor.js';s
 /* Home quick bar: continue card + search + filter + quick actions above the kifu list */
 (function(){
   'use strict';
-  const APP_VER=27;
+  const APP_VER=28;
   const list=document.getElementById('list');
   if(!list||!list.parentNode)return;
   const LS='kl_last_open';
@@ -52,7 +52,7 @@ try{const s=document.createElement('script');s.src='assets/position-editor.js';s
     +'#list .it:hover,#list .it:active,#hq-res .it:hover,#hq-res .it:active{transform:none!important}'
     +'#list .it.kl-press,#hq-res .it.kl-press{opacity:.88;background:var(--lg-surface-thin)}'
     +'#list .it>*,#hq-res .it>*{pointer-events:none}'
-    +'#list .it>.ib,#hq-res .it>.ib{position:relative;width:44px;height:44px;flex:none;display:inline-flex;align-items:center;justify-content:center}'
+    +'#list .it>.ib,#hq-res .it>.ib{position:relative;width:44px;height:44px;flex:none;display:inline-flex;align-items:center;justify-content:center;pointer-events:auto!important;touch-action:manipulation;z-index:2}'
     +'#list .it>.ib.kl-ibp,#hq-res .it>.ib.kl-ibp{background:var(--lg-tint-soft)}'
     +'#list .it.kl-pin,#hq-res .it.kl-pin{border-color:var(--ac)!important;box-shadow:inset 4px 0 0 var(--ac),var(--lg-shadow-sm)}'
     +'.kl-pin-badge{display:inline-flex;align-items:center;gap:3px;font-size:10.5px;font-weight:800;line-height:1;padding:3px 8px 3px 6px;border-radius:999px;background:var(--ac);color:#fff;flex:none;margin-right:2px;pointer-events:none}'
@@ -406,8 +406,8 @@ try{const s=document.createElement('script');s.src='assets/position-editor.js';s
   }
   inp.addEventListener('input',()=>renderRes(true));
 
-  /* Single coordinate-based pointer handling for cards + universal vertical scroll fallback */
-  let tdown=null,handledAt=0,syn=false,pressCard=null,tscroll=null;
+  /* Pointer handling for cards (native click for 3-dot .ib) + vertical scroll fallback + full state reset on sheet close */
+  let tdown=null,handledAt=0,syn=false,pressCard=null,tscroll=null,lastMenu=0;
   const inRect=(r,x,y,pad)=>x>=r.left-pad&&x<=r.right+pad&&y>=r.top-pad&&y<=r.bottom+pad;
   const isHome=()=>{try{return typeof view!=='undefined'&&view==='home'}catch(x){return false}};
   const isOverlayOpen=()=>!!(document.querySelector('.ov')||document.getElementById('rf-ov')||document.getElementById('gs-bg')||document.querySelector('#fabwrap.open,#fabbg.open'));
@@ -429,6 +429,22 @@ try{const s=document.createElement('script');s.src='assets/position-editor.js';s
     pressCard=null;
     document.querySelectorAll('.ib.kl-ibp').forEach(b=>b.classList.remove('kl-ibp'));
   };
+  const resetMenuState=clearGame=>{
+    tdown=null;
+    tscroll=null;
+    handledAt=0;
+    lastMenu=0;
+    clearPress();
+    if(clearGame&&isHome()){try{g=null}catch(e){}}
+  };
+
+  /* Automatically reset tap/menu state whenever any .ov sheet is closed and removed */
+  let hadOv=false;
+  new MutationObserver(()=>{
+    const hasOv=!!document.querySelector('.ov');
+    if(hadOv&&!hasOv)resetMenuState(false);
+    hadOv=hasOv;
+  }).observe(document.body,{childList:true});
 
   function findScroller(startEl){
     let el=startEl;
@@ -484,14 +500,18 @@ try{const s=document.createElement('script');s.src='assets/position-editor.js';s
     clearPress();
     if(e.pointerType==='mouse'&&e.button!==0){tdown=null;return}
     if(!isHome()||isOverlayOpen()||isTopControl(e.target)){tdown=null;return}
-    tdown={x:e.clientX,y:e.clientY,t:Date.now(),card:null,zone:null};
     const c=cardAt(e.clientX,e.clientY);
-    if(c){
-      tdown.card=c;
-      tdown.zone=zoneOf(c,e.clientX,e.clientY);
-      if(tdown.zone==='ib'){const ib=c.querySelector('.ib');if(ib)ib.classList.add('kl-ibp')}
-      else{c.classList.add('kl-press');pressCard=c}
+    if(!c){tdown=null;return}
+    const zone=zoneOf(c,e.clientX,e.clientY);
+    if(zone==='ib'){
+      const ib=c.querySelector('.ib');
+      if(ib)ib.classList.add('kl-ibp');
+      tdown=null;
+      return;
     }
+    tdown={x:e.clientX,y:e.clientY,t:Date.now(),card:c,zone:'card'};
+    c.classList.add('kl-press');
+    pressCard=c;
   },true);
   document.addEventListener('pointermove',e=>{
     if(tdown&&Math.hypot(e.clientX-tdown.x,e.clientY-tdown.y)>10){tdown=null;clearPress()}
@@ -500,22 +520,24 @@ try{const s=document.createElement('script');s.src='assets/position-editor.js';s
   document.addEventListener('pointerup',e=>{
     const d=tdown;tdown=null;
     clearPress();
-    if(!d||!d.card)return;
-    const maxT=d.zone==='ib'?600:270;
-    if(Math.hypot(e.clientX-d.x,e.clientY-d.y)>10||Date.now()-d.t>maxT)return;
+    if(!d||!d.card||d.zone!=='card')return;
+    if(Math.hypot(e.clientX-d.x,e.clientY-d.y)>10||Date.now()-d.t>270)return;
     if(!isHome()||isOverlayOpen()||isTopControl(e.target))return;
     const c=cardAt(e.clientX,e.clientY);
     if(!c||c!==d.card)return;
-    const target=d.zone==='ib'?c.querySelector('.ib'):c;
-    if(!target)return;
     handledAt=Date.now();
     syn=true;
-    try{target.click()}catch(x){}
+    try{c.click()}catch(x){}
     syn=false;
   },true);
   document.addEventListener('click',e=>{
     if(syn)return;
     if(isTopControl(e.target)||isOverlayOpen())return;
+    const ibDirect=e.target&&e.target.closest?e.target.closest('#list .it>.ib,#hq-res .it>.ib'):null;
+    if(ibDirect){
+      clearPress();
+      return;
+    }
     if(Date.now()-handledAt<450){e.stopImmediatePropagation();e.preventDefault();return}
     const c=e.target&&e.target.closest?e.target.closest('#list .it,#hq-res .it'):null;
     if(!c)return;
@@ -523,7 +545,6 @@ try{const s=document.createElement('script');s.src='assets/position-editor.js';s
       e.stopImmediatePropagation();
       e.preventDefault();
       const ib=c.querySelector('.ib');
-      handledAt=Date.now();
       syn=true;
       try{if(ib)ib.click()}catch(x){}
       syn=false;
@@ -558,6 +579,7 @@ try{const s=document.createElement('script');s.src='assets/position-editor.js';s
     window.sheet=function(items){
       try{
         document.querySelectorAll('.ov').forEach(el=>el.remove());
+        resetMenuState(false);
         if(Array.isArray(items)){
           items=items.map(i=>(i&&i[0]==='自分の手番を設定'&&typeof i[1]==='function')
             ?[i[0],function(){menuMeAt=Date.now();return i[1].apply(this,arguments)}].concat(i.slice(2)):i);
@@ -569,17 +591,34 @@ try{const s=document.createElement('script');s.src='assets/position-editor.js';s
           if(o&&o.id)items.unshift([isPin(o)?'固定を解除':'棋譜を固定',()=>togglePin(o)]);
         }
       }catch(x){}
-      return oSheet.call(this,items);
+      const ret=oSheet.call(this,items);
+      try{
+        const ovs=document.querySelectorAll('.ov');
+        const ov=ovs[ovs.length-1];
+        if(ov){
+          const openedAt=Date.now();
+          const origClose=ov.onclick;
+          ov.onclick=function(e){
+            if(Date.now()-openedAt<250)return;
+            if(e.target===ov){
+              ov.remove();
+              resetMenuState(true);
+              return;
+            }
+            if(typeof origClose==='function')return origClose.apply(this,arguments);
+          };
+        }
+      }catch(x){}
+      return ret;
     };
   }
 
-  /* One menu for every card regardless of tag: ignore duplicate opens */
-  let lastMenu=0;
+  /* Prevent accidental double-open while allowing immediate reopen after closing */
   if(typeof gMenu==='function'){
     const oMenu=gMenu;
     window.gMenu=function(){
       const n=Date.now();
-      if(n-lastMenu<500)return;
+      if(document.querySelector('.ov')&&n-lastMenu<300)return;
       lastMenu=n;
       return oMenu.apply(this,arguments);
     };
