@@ -2,13 +2,12 @@ try{const s=document.createElement('script');s.src='assets/engine-ui.js';s.defer
 try{const s=document.createElement('script');s.src='assets/header-play.js';s.defer=true;document.head.appendChild(s)}catch(x){}
 try{const s=document.createElement('script');s.src='assets/analysis-fix.js';s.defer=true;document.head.appendChild(s)}catch(x){}
 try{const s=document.createElement('script');s.src='assets/ref-system.js';s.defer=true;document.head.appendChild(s)}catch(x){}
-try{const s=document.createElement('script');s.src='assets/glass-select.js';s.defer=true;document.head.appendChild(s)}catch(x){}
 try{['icon','shortcut icon','apple-touch-icon'].forEach(r=>document.querySelectorAll('link[rel="'+r+'"]').forEach(e=>e.remove()));[['icon','image/png'],['apple-touch-icon','']].forEach(a=>{const l=document.createElement('link');l.rel=a[0];if(a[1])l.type=a[1];l.href='assets/icon.png';document.head.appendChild(l)})}catch(x){}
 try{const s=document.createElement('script');s.src='assets/position-editor.js';s.defer=true;document.head.appendChild(s)}catch(x){}
 /* Home quick bar: continue card + search + filter + quick actions above the kifu list */
 (function(){
   'use strict';
-  const APP_VER=17;
+  const APP_VER=18;
   const list=document.getElementById('list');
   if(!list||!list.parentNode)return;
   const LS='kl_last_open';
@@ -285,7 +284,7 @@ try{const s=document.createElement('script');s.src='assets/position-editor.js';s
   document.addEventListener('touchstart',e=>{
     tscroll=null;
     if(!e.touches||e.touches.length!==1)return;
-    if(!isHome()||document.querySelector('.ov')||document.getElementById('rf-ov')||document.getElementById('gs-bg'))return;
+    if(!isHome()||document.querySelector('.ov')||document.getElementById('rf-ov'))return;
     if(e.target&&e.target.closest&&e.target.closest('input,select,textarea,#fabwrap,.hbar'))return;
     const sc=findScroller(e.target);
     if(!sc||sc.scrollHeight<=sc.clientHeight+2)return;
@@ -320,7 +319,7 @@ try{const s=document.createElement('script');s.src='assets/position-editor.js';s
     clearPress();
     if(e.pointerType==='mouse'&&e.button!==0){tdown=null;return}
     tdown={x:e.clientX,y:e.clientY,t:Date.now(),card:null,zone:null};
-    if(!isHome()||document.querySelector('.ov')||document.getElementById('rf-ov')||document.getElementById('gs-bg'))return;
+    if(!isHome()||document.querySelector('.ov')||document.getElementById('rf-ov'))return;
     const c=cardAt(e.clientX,e.clientY);
     if(c){
       tdown.card=c;
@@ -339,7 +338,7 @@ try{const s=document.createElement('script');s.src='assets/position-editor.js';s
     if(!d||!d.card)return;
     const maxT=d.zone==='ib'?600:270;
     if(Math.hypot(e.clientX-d.x,e.clientY-d.y)>10||Date.now()-d.t>maxT)return;
-    if(!isHome()||document.querySelector('.ov')||document.getElementById('rf-ov')||document.getElementById('gs-bg'))return;
+    if(!isHome()||document.querySelector('.ov')||document.getElementById('rf-ov'))return;
     const c=cardAt(e.clientX,e.clientY);
     if(!c||c!==d.card)return;
     const target=d.zone==='ib'?c.querySelector('.ib'):c;
