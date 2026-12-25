@@ -9,8 +9,11 @@
   const st=document.createElement('style');
   st.textContent='#lp-bar .lp-blab,#lp-sel,#lp-save,#lp-rst,#stai{display:none!important}'
     +'#lp-bar:not(:has(.lp-add-btn)){display:none!important}'
-    +'@media(min-width:820px) and (min-height:560px) and (orientation:landscape){#rt .tabs:has(> div:only-child){display:none}}'
-    +'#cmp-pane{flex:1;min-height:0;overflow:auto;padding:10px;display:flex;flex-direction:column;gap:8px;font-size:13px}'
+    +'#rt .tabs{display:flex!important}'
+    +'#rt.cmp-on > :not(.tabs):not(#cmp-pane){display:none!important}'
+    +'#rt.cmp-on #cmp-pane{display:flex!important}'
+    +'#rt:not(.cmp-on) #cmp-pane{display:none!important}'
+    +'#cmp-pane{flex:1;min-height:0;overflow:auto;padding:10px;flex-direction:column;gap:8px;font-size:13px}'
     +'.cmp-ctl{display:flex;flex-wrap:wrap;gap:6px;align-items:center}'
     +'.cmp-ctl select{flex:1;min-width:140px;padding:6px 10px;border-radius:999px;border:1px solid var(--lg-border);background:var(--lg-surface-strong);color:var(--fg);font:inherit;outline:none}'
     +'.cmp-side{display:inline-flex;border-radius:999px;border:1px solid var(--lg-border);background:var(--lg-surface-thin);padding:2px;gap:2px}'
@@ -99,23 +102,13 @@
 
   function showCmpTab(on){
     cmpActive=on;
+    const rt=document.getElementById('rt');
     const t1=document.getElementById('t1'),tc=document.getElementById('t-cmp');
-    const cm=document.getElementById('cm'),an=document.getElementById('an'),pane=document.getElementById('cmp-pane');
-    if(!t1||!tc||!pane)return;
-    t1.classList.toggle('a',!on);
+    if(!rt||!tc)return;
+    rt.classList.toggle('cmp-on',on);
+    if(t1)t1.classList.toggle('a',!on);
     tc.classList.toggle('a',on);
-    if(on){
-      if(cm)cm.style.display='none';
-      if(an)an.style.display='none';
-      pane.style.display='flex';
-      renderCmp(true);
-    }else{
-      pane.style.display='none';
-      const gm=document.getElementById('game');
-      const inAn=gm&&gm.classList.contains('am');
-      if(cm)cm.style.display=inAn?'none':'';
-      if(an)an.style.display=inAn?'flex':'none';
-    }
+    if(on)renderCmp(true);
   }
 
   function renderCmp(force){
@@ -257,9 +250,18 @@
 
   function ensureCmpUI(){
     const rt=document.getElementById('rt');
-    const tabs=rt&&rt.querySelector('.tabs');
-    const t1=document.getElementById('t1');
-    if(rt&&tabs&&t1&&!document.getElementById('t-cmp')){
+    if(!rt)return;
+    let tabs=rt.querySelector('.tabs');
+    if(!tabs){
+      tabs=document.createElement('div');
+      tabs.className='tabs';
+      const t1=document.createElement('div');
+      t1.id='t1';t1.className='a';t1.textContent='コメント';
+      tabs.appendChild(t1);
+      rt.prepend(tabs);
+    }
+    const t1=tabs.querySelector('#t1')||tabs.firstElementChild;
+    if(!document.getElementById('t-cmp')){
       const tc=document.createElement('div');
       tc.id='t-cmp';
       tc.textContent='定跡と比べる';
@@ -267,11 +269,13 @@
 
       const pane=document.createElement('div');
       pane.id='cmp-pane';
-      pane.style.display='none';
       rt.appendChild(pane);
 
-      t1.addEventListener('click',()=>showCmpTab(false));
+      if(t1)t1.addEventListener('click',()=>showCmpTab(false));
       tc.addEventListener('click',()=>showCmpTab(true));
+
+      const ba=document.getElementById('ba');
+      if(ba)ba.addEventListener('click',()=>showCmpTab(false));
     }
     const anc=document.getElementById('anc');
     if(anc&&!document.getElementById('an-review-btn')&&typeof reviewDlg==='function'){
