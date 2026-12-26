@@ -8,9 +8,9 @@
     FREE_MYLAYOUT_MAX:1,
     PRICE_MONTHLY:480,
     PRICE_YEARLY:4200,
-    STRIPE_MONTHLY_URL:'',
-    STRIPE_YEARLY_URL:'',
-    STRIPE_PORTAL_URL:''
+    STRIPE_MONTHLY_URL:'https://buy.stripe.com/test_3cIaEXfsZ0iy1S39I49k400',
+    STRIPE_YEARLY_URL:'https://buy.stripe.com/test_cNieVd1C90iy54fg6s9k401',
+    STRIPE_PORTAL_URL:'https://billing.stripe.com/p/login/test_3cIaEXfsZ0iy1S39I49k400'
   };
 
   const LS_PLAN_CACHE='kl_plan_cache_v1';
