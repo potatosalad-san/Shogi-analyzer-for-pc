@@ -10,29 +10,26 @@
   st.textContent='#lp-bar .lp-blab,#lp-sel,#lp-save,#lp-rst,#stai{display:none!important}'
     +'#lp-bar:not(:has(.lp-add-btn)){display:none!important}'
     +'@media not all and (min-width:820px) and (min-height:560px) and (orientation:landscape){#mylayout-card{display:none!important}}'
+    +'.sh label.ab,.sh label.ab.sm,#evw label.ab.sm{display:inline-flex!important;align-items:center!important;justify-content:center!important;width:auto!important;padding:7px 14px!important;margin:0!important;border-radius:999px!important;font-size:12px!important;font-weight:600!important;line-height:1.2!important;min-height:32px!important;white-space:nowrap!important;background:var(--lg-surface-strong)!important;border:1px solid var(--lg-border)!important;box-shadow:var(--lg-shadow-sm)!important;cursor:pointer!important}'
     +'#rt .tabs{display:flex!important}'
+    +'#rt .tabs div{white-space:nowrap;font-size:12px;padding:7px 4px}'
     +'#rt.cmp-on > :not(.tabs):not(#cmp-pane){display:none!important}'
     +'#rt.cmp-on #cmp-pane{display:flex!important}'
     +'#rt:not(.cmp-on) #cmp-pane{display:none!important}'
-    +'#cmp-pane{flex:1;min-height:0;overflow:auto;padding:10px;flex-direction:column;gap:8px;font-size:13px}'
-    +'.cmp-ctl{display:flex;flex-wrap:wrap;gap:6px;align-items:center}'
-    +'.cmp-ctl select{flex:1;min-width:140px;padding:6px 10px;border-radius:999px;border:1px solid var(--lg-border);background:var(--lg-surface-strong);color:var(--fg);font:inherit;outline:none}'
-    +'.cmp-side{display:inline-flex;border-radius:999px;border:1px solid var(--lg-border);background:var(--lg-surface-thin);padding:2px;gap:2px}'
-    +'.cmp-side button{border:0;background:transparent;color:var(--sub);padding:4px 10px;border-radius:999px;font-size:12px;font-weight:600;cursor:pointer}'
+    +'#cmp-pane{flex:1;min-height:0;overflow:auto;padding:8px;flex-direction:column;gap:6px;font-size:12.5px}'
+    +'.cmp-ctl{display:flex;flex-direction:column;gap:6px}'
+    +'.cmp-ctl select{width:100%;padding:6px 10px;border-radius:999px;border:1px solid var(--lg-border);background:var(--lg-surface-strong);color:var(--fg);font:inherit;outline:none}'
+    +'.cmp-side{display:flex;border-radius:999px;border:1px solid var(--lg-border);background:var(--lg-surface-thin);padding:2px;gap:2px}'
+    +'.cmp-side button{flex:1;border:0;background:transparent;color:var(--sub);padding:4px 8px;border-radius:999px;font-size:11.5px;font-weight:600;cursor:pointer;white-space:nowrap}'
     +'.cmp-side button.on{background:var(--lg-surface-strong);color:var(--fg);box-shadow:var(--lg-shadow-sm)}'
-    +'.cmp-banner{border-radius:14px;padding:10px 12px;border:1px solid var(--lg-border);line-height:1.5}'
+    +'.cmp-banner{border-radius:14px;padding:8px 10px;border:1px solid var(--lg-border);line-height:1.45}'
     +'.cmp-banner.red{background:rgba(229,57,53,0.12);border-color:rgba(229,57,53,0.45)}'
     +'.cmp-banner.blue{background:rgba(30,136,229,0.12);border-color:rgba(30,136,229,0.45)}'
     +'.cmp-banner.ok{background:rgba(34,181,126,0.12);border-color:rgba(34,181,126,0.45)}'
-    +'.cmp-list{display:flex;flex-direction:column;gap:3px}'
-    +'.cmp-mv{display:flex;align-items:center;gap:6px;padding:6px 10px;border-radius:10px;cursor:pointer;border:1px solid transparent;transition:background .15s ease}'
-    +'.cmp-mv:hover{background:var(--sel)}'
-    +'.cmp-mv.red{background:rgba(229,57,53,0.12);border-color:rgba(229,57,53,0.32)}'
-    +'.cmp-mv.blue{background:rgba(30,136,229,0.12);border-color:rgba(30,136,229,0.32)}'
-    +'.cmp-mv.cu{outline:2px solid var(--ac);font-weight:700}'
-    +'.cmp-badge{font-size:11px;font-weight:700;padding:1px 7px;border-radius:999px;margin-left:auto;white-space:nowrap}'
-    +'.cmp-badge.red{background:#e53935;color:#fff}'
-    +'.cmp-badge.blue{background:#1e88e5;color:#fff}';
+    +'.cmp-acts{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}'
+    +'.cmp-acts .ab{margin:0;padding:5px 10px;font-size:11.5px}'
+    +'#ml .mv.cmp-ml-red{background:rgba(229,57,53,0.14)!important;border-color:rgba(229,57,53,0.38)!important}'
+    +'#ml .mv.cmp-ml-blue{background:rgba(30,136,229,0.14)!important;border-color:rgba(30,136,229,0.38)!important}';
   document.head.appendChild(st);
 
   const say=m=>{if(typeof toast==='function')toast(m)};
@@ -89,8 +86,8 @@
     row.appendChild(b);
   }
 
-  /* --- 定跡と比べるタブ --- */
-  let cmpActive=false,cmpBaseId='',lastKey='';
+  /* --- 定跡比較タブ --- */
+  let cmpActive=false,cmpBaseId='',lastKey='',cmpDivIdx=-1,cmpIsOpp=false;
 
   function getJosekiList(){
     if(typeof G==='undefined'||!Array.isArray(G)||typeof g==='undefined'||!g)return[];
@@ -98,6 +95,20 @@
       const aj=a.kind==='joseki'?1:0,bj=b.kind==='joseki'?1:0;
       if(aj!==bj)return bj-aj;
       return (b.t||0)-(a.t||0);
+    });
+  }
+
+  function applyMlHighlight(){
+    const rows=document.querySelectorAll('#ml .mv');
+    rows.forEach(r=>{
+      r.classList.remove('cmp-ml-red','cmp-ml-blue');
+      if(!cmpActive||cmpDivIdx<0)return;
+      const m=r.textContent.trim().match(/^(\d+)\./);
+      if(!m)return;
+      const idx=parseInt(m[1],10)-1;
+      if(idx>=cmpDivIdx){
+        r.classList.add(cmpIsOpp?'cmp-ml-blue':'cmp-ml-red');
+      }
     });
   }
 
@@ -110,18 +121,20 @@
     if(t1)t1.classList.toggle('a',!on);
     tc.classList.toggle('a',on);
     if(on)renderCmp(true);
+    else{cmpDivIdx=-1;applyMlHighlight()}
   }
 
   function renderCmp(force){
     const pane=document.getElementById('cmp-pane');
     if(!pane||!cmpActive||typeof g==='undefined'||!g)return;
     const key=(g.id||g.title)+'|'+(g.me??0)+'|'+cmpBaseId+'|'+(typeof cur!=='undefined'&&cur?cur.lab:'')+'|'+(typeof G!=='undefined'?G.length:0);
-    if(!force&&key===lastKey)return;
+    if(!force&&key===lastKey){applyMlHighlight();return}
     lastKey=key;
 
     const list=getJosekiList();
     if(!list.length){
-      pane.innerHTML='<div class="cmp-banner">比較できる定跡・研究棋譜がありません。<br>ホームから定跡用の棋譜を作成すると、実戦と比べて間違い（赤）や相手の新しい変化（青）を確認できます。</div>';
+      cmpDivIdx=-1;applyMlHighlight();
+      pane.innerHTML='<div class="cmp-banner">比較できる定跡棋譜がありません。ホームから定跡を作成すると比べられます。</div>';
       return;
     }
     let base=list.find(x=>(x.id||x.title)===cmpBaseId)||list[0];
@@ -149,6 +162,10 @@
       josekiAns=bNode.ch.filter(c=>!c.sg).map(c=>c.lab);
     }
 
+    cmpDivIdx=divIdx;
+    cmpIsOpp=isOppNew;
+    applyMlHighlight();
+
     pane.innerHTML='';
 
     const ctl=document.createElement('div');
@@ -169,7 +186,7 @@
     [0,1].forEach(s=>{
       const btn=document.createElement('button');
       btn.type='button';
-      btn.textContent=s===0?'自分:先手':'自分:後手';
+      btn.textContent=s===0?'先手':'後手';
       if(me===s)btn.className='on';
       btn.onclick=()=>{
         g.me=s;
@@ -184,20 +201,28 @@
     const banner=document.createElement('div');
     if(divIdx<0){
       banner.className='cmp-banner ok';
-      banner.textContent='最後まで「'+base.title+'」と完全に一致しています。';
+      banner.textContent='最後まで定跡と一致しています。';
     }else if(!isOppNew){
       banner.className='cmp-banner red';
-      banner.innerHTML='<b>'+(divIdx+1)+'手目で定跡から外れました（自分の間違い）</b>'
-        +(josekiAns.length?'<div style="margin-top:4px">定跡の手：<b>'+josekiAns.join(' / ')+'</b></div>':'');
+      banner.innerHTML='<b>'+(divIdx+1)+'手目：自分の間違い（赤）</b>'
+        +(josekiAns.length?'<div style="margin-top:3px">定跡：<b>'+josekiAns.join(' / ')+'</b></div>':'');
+      const acts=document.createElement('div');
+      acts.className='cmp-acts';
+      const jmp=document.createElement('button');
+      jmp.type='button';jmp.className='ab';
+      jmp.textContent=(divIdx+1)+'手目へ移動';
+      jmp.onclick=()=>{if(typeof cur!=='undefined'){cur=ml[divIdx]}if(typeof rGame==='function')rGame();renderCmp(true)};
+      acts.appendChild(jmp);
+      banner.appendChild(acts);
     }else{
       banner.className='cmp-banner blue';
       const remain=ml.length-divIdx;
-      banner.innerHTML='<b>'+(divIdx+1)+'手目で相手が新しい変化を指しました</b><div style="margin-top:4px;font-size:12px;color:var(--sub)">青色の部分（'+(divIdx+1)+'手目以降・全'+remain+'手）を定跡に追加できます。</div>';
+      banner.innerHTML='<b>'+(divIdx+1)+'手目：相手の新変化（青）</b><div style="margin-top:3px;font-size:11.5px;color:var(--sub)">'+(divIdx+1)+'手目以降（全'+remain+'手）を定跡に追加できます。</div>';
+      const acts=document.createElement('div');
+      acts.className='cmp-acts';
       const addBtn=document.createElement('button');
-      addBtn.type='button';
-      addBtn.className='ab';
-      addBtn.style.marginTop='8px';
-      addBtn.textContent='青い部分を「'+base.title+'」に追加する';
+      addBtn.type='button';addBtn.className='ab';
+      addBtn.textContent='定跡に追加';
       addBtn.onclick=()=>{
         const doAdd=()=>{
           if(typeof copyTree!=='function')return;
@@ -218,35 +243,14 @@
           ]);
         }else doAdd();
       };
-      banner.appendChild(addBtn);
+      const jmp=document.createElement('button');
+      jmp.type='button';jmp.className='ab';
+      jmp.textContent=(divIdx+1)+'手目へ移動';
+      jmp.onclick=()=>{if(typeof cur!=='undefined'){cur=ml[divIdx]}if(typeof rGame==='function')rGame();renderCmp(true)};
+      acts.append(addBtn,jmp);
+      banner.appendChild(acts);
     }
     pane.appendChild(banner);
-
-    const mlBox=document.createElement('div');
-    mlBox.className='cmp-list';
-    ml.forEach((n,i)=>{
-      const row=document.createElement('div');
-      let cls='cmp-mv';
-      if(divIdx>=0&&i>=divIdx)cls+=isOppNew?' blue':' red';
-      if(typeof cur!=='undefined'&&cur===n)cls+=' cu';
-      row.className=cls;
-      const num=document.createElement('span');
-      num.textContent=(i+1)+'. '+n.lab;
-      row.appendChild(num);
-      if(i===divIdx){
-        const bd=document.createElement('span');
-        bd.className='cmp-badge '+(isOppNew?'blue':'red');
-        bd.textContent=isOppNew?'新しい変化':(josekiAns.length?'定跡: '+josekiAns[0]:'定跡外');
-        row.appendChild(bd);
-      }
-      row.onclick=()=>{
-        if(typeof cur!=='undefined'){cur=n}
-        if(typeof rGame==='function')rGame();
-        renderCmp(true);
-      };
-      mlBox.appendChild(row);
-    });
-    pane.appendChild(mlBox);
   }
 
   function ensureCmpUI(){
@@ -265,7 +269,7 @@
     if(!document.getElementById('t-cmp')){
       const tc=document.createElement('div');
       tc.id='t-cmp';
-      tc.textContent='定跡と比べる';
+      tc.textContent='定跡比較';
       tabs.appendChild(tc);
 
       const pane=document.createElement('div');
