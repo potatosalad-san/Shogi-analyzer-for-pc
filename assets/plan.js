@@ -1,6 +1,20 @@
-/* Plan B (Free / Pro) gating + Firestore plan sync + Google Play Consumption-only mode */
+/* SENRI Plan B (Free / Pro) gating + Firestore plan sync + Google Play Consumption-only mode */
 (function(){
   'use strict';
+
+  const APP_NAME='SENRI';
+
+  /* Unify app display name to SENRI without touching saved localStorage keys */
+  function syncAppName(){
+    try{
+      if(document.title&&document.title.indexOf('棋譜ラボ')>=0){
+        document.title=document.title.replace(/棋譜ラボ/g,APP_NAME);
+      }
+      const ttl=document.getElementById('ttl');
+      if(ttl&&ttl.textContent.trim()==='棋譜ラボ')ttl.textContent=APP_NAME;
+    }catch(e){}
+  }
+  syncAppName();
 
   const CONFIG={
     FREE_MAX_KIFU:15,
@@ -29,9 +43,9 @@
         return false;
       }
       if(sessionStorage.getItem('kl_play_app')==='1')return true;
-      if(window.AndroidApp||window.KifuLabPlay)return true;
+      if(window.AndroidApp||window.SenriPlay||window.KifuLabPlay)return true;
       const ua=navigator.userAgent||'';
-      if(/KifuLabAndroid/i.test(ua)||(/Android/i.test(ua)&&/;\s*wv\)/i.test(ua)))return true;
+      if(/SenriAndroid|KifuLabAndroid/i.test(ua)||(/Android/i.test(ua)&&/;\s*wv\)/i.test(ua)))return true;
     }catch(e){}
     return false;
   }
@@ -145,7 +159,7 @@
       state.checked=true;
       updateBadges();
       if(showToast&&typeof toast==='function'){
-        toast(isPro()?'Proプランが有効です':'現在のプラン：Free');
+        toast(isPro()?'SENRI Proが有効です':'現在のプラン：Free');
       }
     }catch(e){
       updateBadges();
@@ -205,15 +219,15 @@
         body:'Freeプランでは同一局面参照・研究照合を1日'+CONFIG.FREE_REF_PER_DAY+'回まで利用できます。'
       },
       cmp:{
-        title:'「定跡に追加」はProプランの機能です',
+        title:'「定跡に追加」はSENRI Proの機能です',
         body:'定跡比較タブでの赤・青ハイライト確認は無料のまま利用できます。新変化のワンタップ追加はProプランで解放されます。'
       },
       layout:{
-        title:'My Layoutの複数保存はProプランの機能です',
+        title:'My Layoutの複数保存はSENRI Proの機能です',
         body:'Freeプランでは標準レイアウトまたは1パターンまで保存できます。'
       },
       info:{
-        title:isPro()?'現在のプラン：Pro':'プランB（Free / Pro）',
+        title:isPro()?'現在のプラン：SENRI Pro':'SENRI プラン（Free / Pro）',
         body:isPro()?'すべてのPro機能が利用可能です。':'棋譜数や参照回数の制限を解除して、研究と実戦をフル活用できます。'
       }
     };
@@ -322,10 +336,10 @@
     const kCnt=activeKifuCount();
     const rCnt=getRefCount();
     const webBtn=(!IS_PLAY_APP&&!pro)
-      ?'<button type="button" class="ab sm" id="pl-st-up">Proプランを見る（¥'+CONFIG.PRICE_MONTHLY+'/月）</button>'
+      ?'<button type="button" class="ab sm" id="pl-st-up">SENRI Proを見る（¥'+CONFIG.PRICE_MONTHLY+'/月）</button>'
       :'';
     card.innerHTML='<div class="st-card-t">プランと利用状況</div>'
-      +'<div class="pl-row"><span>現在のプラン</span><b>'+(pro?'Pro':'Free')+'</b></div>'
+      +'<div class="pl-row"><span>現在のプラン</span><b>'+(pro?'SENRI Pro':'Free')+'</b></div>'
       +'<div class="pl-row"><span>棋譜数（ローカル/クラウド共通）</span><b>'+(pro?kCnt+'局（無制限）':kCnt+' / '+CONFIG.FREE_MAX_KIFU+'局')+'</b></div>'
       +'<div class="pl-row"><span>本日の同一局面参照</span><b>'+(pro?'無制限':rCnt+' / '+CONFIG.FREE_REF_PER_DAY+'回')+'</b></div>'
       +'<div class="pl-acts">'
@@ -339,6 +353,7 @@
   }
 
   function updateBadges(){
+    syncAppName();
     ensureHomeBadge();
     const pill=document.getElementById('kl-plan-pill');
     if(pill){
@@ -440,7 +455,8 @@
   }
 
   /* Public API for testing & external integration */
-  window.KifuLabPlan={
+  const api={
+    APP_NAME,
     CONFIG,
     isPlayApp:IS_PLAY_APP,
     isPro,
@@ -457,6 +473,8 @@
       if(typeof toast==='function')toast('テスト用プラン切替: '+(p||'通常'));
     }
   };
+  window.SenriPlan=api;
+  window.KifuLabPlan=api;
 
   function tick(){
     wrapMergePick();

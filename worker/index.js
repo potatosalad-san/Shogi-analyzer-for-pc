@@ -1,4 +1,4 @@
-/* Cloudflare Workers Stripe Webhook -> Firebase Firestore REST API (Zero dependencies, Spark plan OK) */
+/* SENRI Cloudflare Workers Stripe Webhook -> Firebase Firestore REST API (Zero dependencies, Spark plan OK) */
 
 const enc = new TextEncoder();
 
@@ -158,7 +158,7 @@ async function resolveUidByCustomer(projectId, token, customerId) {
 export default {
   async fetch(request, env) {
     if (request.method === 'GET') {
-      return new Response('KifuLab Stripe Webhook is running', { status: 200 });
+      return new Response('SENRI Stripe Webhook is running', { status: 200 });
     }
     if (request.method !== 'POST') {
       return new Response('Method Not Allowed', { status: 405 });
