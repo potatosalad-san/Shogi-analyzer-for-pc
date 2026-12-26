@@ -9,6 +9,7 @@
   const st=document.createElement('style');
   st.textContent='#lp-bar .lp-blab,#lp-sel,#lp-save,#lp-rst,#stai{display:none!important}'
     +'#lp-bar:not(:has(.lp-add-btn)){display:none!important}'
+    +'@media not all and (min-width:820px) and (min-height:560px) and (orientation:landscape){#mylayout-card{display:none!important}}'
     +'#rt .tabs{display:flex!important}'
     +'#rt.cmp-on > :not(.tabs):not(#cmp-pane){display:none!important}'
     +'#rt.cmp-on #cmp-pane{display:flex!important}'
