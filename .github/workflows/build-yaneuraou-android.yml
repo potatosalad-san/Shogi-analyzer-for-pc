@@ -1,0 +1,52 @@
+name: build-yaneuraou-android
+
+on:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check Android NDK
+        run: |
+          echo "NDK=$ANDROID_NDK_LATEST_HOME"
+          ls -la "$ANDROID_NDK_LATEST_HOME/toolchains/llvm/prebuilt/linux-x86_64/bin/aarch64-linux-android24-clang++"
+
+      - name: Clone YaneuraOu
+        run: |
+          git clone --depth 1 https://github.com/yaneurao/YaneuraOu.git yaneuraou
+
+      - name: Build 11micro for Android ARM64
+        run: |
+          CXX="$ANDROID_NDK_LATEST_HOME/toolchains/llvm/prebuilt/linux-x86_64/bin/aarch64-linux-android24-clang++"
+          cd yaneuraou/source
+          make clean
+          make -j$(nproc) tournament \
+            COMPILER="$CXX" \
+            PYTHON=python3 \
+            TARGET_CPU=OTHER \
+            EXTRA_CPPFLAGS="-march=armv8-a -DUSE_NEON -D__ANDROID__" \
+            EXTRA_LDFLAGS="-static-libstdc++ -pie" \
+            YANEURAOU_EDITION=YANEURAOU_ENGINE_SFNN_ka2_2048_8_64_progress8
+          mkdir -p ../../out
+          cp YaneuraOu-by-gcc ../../out/libyaneuraou_11micro.so
+
+      - name: Build 11mini for Android ARM64
+        run: |
+          CXX="$ANDROID_NDK_LATEST_HOME/toolchains/llvm/prebuilt/linux-x86_64/bin/aarch64-linux-android24-clang++"
+          cd yaneuraou/source
+          make clean
+          make -j$(nproc) tournament \
+            COMPILER="$CXX" \
+            PYTHON=python3 \
+            TARGET_CPU=OTHER \
+            EXTRA_CPPFLAGS="-march=armv8-a -DUSE_NEON -D__ANDROID__" \
+            EXTRA_LDFLAGS="-static-libstdc++ -pie" \
+            YANEURAOU_EDITION=YANEURAOU_ENGINE_SFNN_ka2_4096_8_64_progress8
+          cp YaneuraOu-by-gcc ../../out/libyaneuraou_11mini.so
+
+      - name: Upload Android ARM64 engines
+        uses: actions/upload-artifact@v4
+        with:
+          name: yaneuraou-android-arm64
+          path: out/*.so
