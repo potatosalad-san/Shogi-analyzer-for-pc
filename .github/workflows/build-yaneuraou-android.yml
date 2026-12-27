@@ -12,10 +12,10 @@ jobs:
           echo "NDK=$ANDROID_NDK_LATEST_HOME"
           ls -la "$ANDROID_NDK_LATEST_HOME/toolchains/llvm/prebuilt/linux-x86_64/bin/aarch64-linux-android24-clang++"
 
-      - name: Clone YaneuraOu
+      - name: Clone YaneuraOu and prepare Android pthread stub
         run: |
           git clone --depth 1 https://github.com/yaneurao/YaneuraOu.git yaneuraou
-          sed -i 's/-lpthread//g' yaneuraou/source/Makefile
+          "$ANDROID_NDK_LATEST_HOME/toolchains/llvm/prebuilt/linux-x86_64/bin/llvm-ar" rcs /tmp/libpthread.a
 
       - name: Build 11micro for Android ARM64
         run: |
@@ -27,7 +27,7 @@ jobs:
             PYTHON=python3 \
             TARGET_CPU=OTHER \
             EXTRA_CPPFLAGS="-march=armv8-a -DUSE_NEON -D__ANDROID__" \
-            EXTRA_LDFLAGS="-static-libstdc++ -pie" \
+            EXTRA_LDFLAGS="-L/tmp -static-libstdc++ -pie" \
             YANEURAOU_EDITION=YANEURAOU_ENGINE_SFNN_ka2_2048_8_64_progress8
           mkdir -p ../../out
           cp YaneuraOu-by-gcc ../../out/libyaneuraou_11micro.so
@@ -42,7 +42,7 @@ jobs:
             PYTHON=python3 \
             TARGET_CPU=OTHER \
             EXTRA_CPPFLAGS="-march=armv8-a -DUSE_NEON -D__ANDROID__" \
-            EXTRA_LDFLAGS="-static-libstdc++ -pie" \
+            EXTRA_LDFLAGS="-L/tmp -static-libstdc++ -pie" \
             YANEURAOU_EDITION=YANEURAOU_ENGINE_SFNN_ka2_4096_8_64_progress8
           cp YaneuraOu-by-gcc ../../out/libyaneuraou_11mini.so
 
