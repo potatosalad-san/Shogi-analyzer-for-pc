@@ -127,11 +127,88 @@
     }catch(e){}
   }
 
-  async function refreshPlanFromFirestore(showToast){
+  function decodeJwtPayload(jwt){
+    try{
+      const parts=String(jwt||'').split('.');
+      if(parts.length<2)return null;
+      const b64=parts[1].replace(/-/g,'+').replace(/_/g,'/');
+      const pad=b64+'='.repeat((4-b64.length%4)%4);
+      return JSON.parse(atob(pad));
+    }catch(e){return null}
+  }
+
+  /* Universal Firebase Auth reader: works with Modular SDK (v9/v10/v11) & Compat SDK */
+  async function getFirebaseAuthInfo(){
     try{
       const fb=window.firebase;
       const u=fb&&fb.auth&&fb.auth().currentUser;
-      if(!u){
+      if(u&&u.uid){
+        let token='';
+        try{token=await u.getIdToken()}catch(e){}
+        const payload=decodeJwtPayload(token);
+        const projectId=(payload&&payload.aud)||(fb.app&&fb.app().options&&fb.app().options.projectId)||'';
+        return {uid:u.uid,token,projectId};
+      }
+    }catch(e){}
+
+    /* Read from Firebase Auth IndexedDB (firebaseLocalStorageDb) */
+    try{
+      if(typeof indexedDB!=='undefined'){
+        const authRec=await new Promise(resolve=>{
+          let done=false;
+          const finish=v=>{if(!done){done=true;resolve(v)}};
+          try{
+            const req=indexedDB.open('firebaseLocalStorageDb');
+            req.onerror=()=>finish(null);
+            req.onsuccess=()=>{
+              const db=req.result;
+              if(!db.objectStoreNames.contains('firebaseLocalStorage')){db.close();finish(null);return}
+              const tx=db.transaction('firebaseLocalStorage','readonly');
+              const st=tx.objectStore('firebaseLocalStorage');
+              const g=st.getAll();
+              g.onerror=()=>{db.close();finish(null)};
+              g.onsuccess=()=>{
+                const rows=g.result||[];
+                db.close();
+                const hit=rows.find(r=>r&&r.value&&r.value.uid);
+                finish(hit?hit.value:null);
+              };
+            };
+          }catch(e){finish(null)}
+          setTimeout(()=>finish(null),2000);
+        });
+        if(authRec&&authRec.uid){
+          const token=(authRec.stsTokenManager&&authRec.stsTokenManager.accessToken)||'';
+          const payload=decodeJwtPayload(token);
+          const projectId=(payload&&payload.aud)||'';
+          return {uid:authRec.uid,token,projectId};
+        }
+      }
+    }catch(e){}
+
+    /* Fallback: localStorage firebase:authUser:* */
+    try{
+      for(let i=0;i<localStorage.length;i++){
+        const k=localStorage.key(i);
+        if(k&&k.indexOf('firebase:authUser:')===0){
+          const v=JSON.parse(localStorage.getItem(k)||'null');
+          if(v&&v.uid){
+            const token=(v.stsTokenManager&&v.stsTokenManager.accessToken)||'';
+            const payload=decodeJwtPayload(token);
+            const projectId=(payload&&payload.aud)||'';
+            return {uid:v.uid,token,projectId};
+          }
+        }
+      }
+    }catch(e){}
+
+    return null;
+  }
+
+  async function refreshPlanFromFirestore(showToast){
+    try{
+      const auth=await getFirebaseAuthInfo();
+      if(!auth||!auth.uid){
         state.uid=null;
         state.plan='free';
         state.proUntil=0;
@@ -140,10 +217,12 @@
         if(showToast&&typeof toast==='function')toast('ログインしていません（Freeプラン）');
         return;
       }
-      state.uid=u.uid;
-      loadCache(u.uid);
-      if(fb.firestore){
-        const snap=await fb.firestore().collection('users').doc(u.uid).get();
+      state.uid=auth.uid;
+      loadCache(auth.uid);
+
+      const fb=window.firebase;
+      if(fb&&fb.firestore){
+        const snap=await fb.firestore().collection('users').doc(auth.uid).get();
         if(snap&&snap.exists){
           const d=snap.data()||{};
           const until=d.proUntil?(typeof d.proUntil.toMillis==='function'?d.proUntil.toMillis():Number(d.proUntil)||0):0;
@@ -155,7 +234,28 @@
           state.proUntil=0;
         }
         saveCache();
+      }else if(auth.projectId&&auth.token){
+        const url='https://firestore.googleapis.com/v1/projects/'+encodeURIComponent(auth.projectId)+'/databases/(default)/documents/users/'+encodeURIComponent(auth.uid);
+        const res=await fetch(url,{headers:{Authorization:'Bearer '+auth.token}});
+        if(res.status===404){
+          state.plan='free';
+          state.proUntil=0;
+        }else if(res.ok){
+          const json=await res.json();
+          const f=json.fields||{};
+          const planStr=f.plan&&f.plan.stringValue||'';
+          const proBool=!!(f.pro&&f.pro.booleanValue);
+          const subSt=f.subscriptionStatus&&f.subscriptionStatus.stringValue||'';
+          const until=Number((f.proUntil&&(f.proUntil.integerValue||f.proUntil.doubleValue))||0);
+          const active=(planStr==='pro'||proBool||subSt==='active')&&(!until||until>Date.now());
+          state.plan=active?'pro':'free';
+          state.proUntil=until;
+        }else{
+          throw new Error('Firestore HTTP '+res.status);
+        }
+        saveCache();
       }
+
       state.checked=true;
       updateBadges();
       if(showToast&&typeof toast==='function'){
@@ -198,12 +298,21 @@
     if(el)el.remove();
   }
 
-  function openCheckout(url,label){
+  async function openCheckout(url,label){
     if(!url){
       if(typeof toast==='function')toast(label+'のStripe決済URLが未設定です（assets/plan.jsのCONFIGに設定してください）');
       return;
     }
-    const uidParam=state.uid?(url.indexOf('?')>=0?'&':'?')+'client_reference_id='+encodeURIComponent(state.uid):'';
+    let uid=state.uid;
+    if(!uid){
+      const auth=await getFirebaseAuthInfo();
+      if(auth&&auth.uid){uid=auth.uid;state.uid=uid}
+    }
+    if(!uid&&label!=='契約管理'){
+      if(typeof toast==='function')toast('先にGoogleアカウントでログインしてから登録してください');
+      return;
+    }
+    const uidParam=uid?(url.indexOf('?')>=0?'&':'?')+'client_reference_id='+encodeURIComponent(uid):'';
     window.open(url+uidParam,'_blank','noopener');
   }
 
@@ -241,7 +350,6 @@
     box.id='kl-plan-box';
 
     if(IS_PLAY_APP){
-      /* Google Play Consumption-only compliant modal: NO pricing, NO Stripe links, NO external purchase CTA */
       box.innerHTML='<h3>'+r.title+'</h3>'
         +'<div class="pl-sub">'+r.body+'<br>すでにProアカウントをお持ちの場合は、ログイン後に下のボタンからプラン状態を再読み込みしてください。</div>'
         +'<table class="pl-tbl">'
@@ -258,7 +366,6 @@
       box.querySelector('#pl-sync-btn').onclick=()=>refreshPlanFromFirestore(true);
       box.querySelector('#pl-close-btn').onclick=closePlanModal;
     }else{
-      /* Web browser modal: Plan B pricing & Stripe checkout */
       const priceHtml=isPro()?'':(
         '<div class="pl-price">'
         +'<div class="pl-opt"><span>月額プラン</span><b>¥'+CONFIG.PRICE_MONTHLY.toLocaleString()+' / 月</b><small>いつでも解約可能</small></div>'
@@ -381,7 +488,6 @@
   document.addEventListener('click',e=>{
     if(isPro())return;
 
-    /* 1. Unified Local & Cloud Kifu cap (15 max for Free) */
     if(isKifuCreateTrigger(e.target)&&activeKifuCount()>=CONFIG.FREE_MAX_KIFU){
       e.stopImmediatePropagation();
       e.preventDefault();
@@ -389,7 +495,6 @@
       return;
     }
 
-    /* 2. Position Cross-Reference daily cap (3/day for Free) */
     const refBtn=e.target&&e.target.closest?e.target.closest('#lp-ref'):null;
     if(refBtn){
       if(getRefCount()>=CONFIG.FREE_REF_PER_DAY){
@@ -402,7 +507,6 @@
       return;
     }
 
-    /* 3. Joseki comparison "定跡に追加" button (Pro only) */
     const cmpAdd=e.target&&e.target.closest?e.target.closest('#cmp-pane .cmp-acts button'):null;
     if(cmpAdd&&/定跡に追加/.test(cmpAdd.textContent||'')){
       e.stopImmediatePropagation();
@@ -411,7 +515,6 @@
       return;
     }
 
-    /* 4. My Layout preset save cap (1 preset for Free) */
     const mlSave=e.target&&e.target.closest?e.target.closest('#mylayout-card button'):null;
     if(mlSave&&mlSave.id!=='ml-reset'&&/保存|追加|新規/.test(mlSave.textContent||'')){
       const sel=document.querySelector('#mylayout-card select,#lp-sel');
@@ -425,7 +528,6 @@
     }
   },true);
 
-  /* Wrap mergePick (from 3-dot menu) under the same daily reference limit */
   function wrapMergePick(){
     if(typeof window.mergePick==='function'&&!window.mergePick._klPlanWrapped){
       const orig=window.mergePick;
@@ -443,18 +545,17 @@
     }
   }
 
-  /* Hook Firebase Auth state changes */
-  function hookFirebaseAuth(){
-    try{
-      const fb=window.firebase;
-      if(fb&&fb.auth&&!fb._klPlanAuthHooked){
-        fb._klPlanAuthHooked=true;
-        fb.auth().onAuthStateChanged(()=>{refreshPlanFromFirestore(false)});
-      }
-    }catch(e){}
+  let lastAuthCheck=0;
+  function tick(){
+    wrapMergePick();
+    updateBadges();
+    const now=Date.now();
+    if(!state.checked||now-lastAuthCheck>15000){
+      lastAuthCheck=now;
+      refreshPlanFromFirestore(false);
+    }
   }
 
-  /* Public API for testing & external integration */
   const api={
     APP_NAME,
     CONFIG,
@@ -476,11 +577,6 @@
   window.SenriPlan=api;
   window.KifuLabPlan=api;
 
-  function tick(){
-    wrapMergePick();
-    hookFirebaseAuth();
-    updateBadges();
-  }
   tick();
   setInterval(tick,1000);
 })();
