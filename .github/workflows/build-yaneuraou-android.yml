@@ -15,6 +15,7 @@ jobs:
       - name: Clone YaneuraOu
         run: |
           git clone --depth 1 https://github.com/yaneurao/YaneuraOu.git yaneuraou
+          sed -i 's/-lpthread//g' yaneuraou/source/Makefile
 
       - name: Build 11micro for Android ARM64
         run: |
