@@ -24,7 +24,7 @@
     PRICE_YEARLY:4200,
     STRIPE_MONTHLY_URL:'https://buy.stripe.com/28E9AT2CveoF32o5xJfnO00',
     STRIPE_YEARLY_URL:'https://buy.stripe.com/4gM9AT90TdkBeL64tFfnO01',
-    STRIPE_PORTAL_URL:'https://billing.stripe.com/p/login/test_3cIaEXfsZ0iy1S39I49k400'
+    STRIPE_PORTAL_URL:'https://billing.stripe.com/p/login/28E9AT2CveoF32o5xJfnO00'
   };
 
   const LS_PLAN_CACHE='kl_plan_cache_v1';
