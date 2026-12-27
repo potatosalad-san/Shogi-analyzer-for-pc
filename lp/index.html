@@ -1,0 +1,187 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>SENRI — 将棋の棋譜管理・研究・定跡比較アプリ</title>
+<meta name="description" content="SENRIは、将棋の棋譜保存・クラウド同期・同一局面参照・定跡比較を1つにまとめた研究アプリです。Web・Windows・Androidに対応。">
+<style>
+:root{
+  --bg:#f8f7f4;--card:#ffffff;--fg:#18181b;--sub:#52525b;--border:#e4e4e7;
+  --ac:#1e3a5f;--ac-hover:#162d4a;--ac-soft:#eef3f8;--gold:#b45309;
+}
+@media(prefers-color-scheme:dark){
+  :root{
+    --bg:#111215;--card:#1a1c22;--fg:#f4f4f5;--sub:#a1a1aa;--border:#2c2f38;
+    --ac:#5b9bd5;--ac-hover:#74aee0;--ac-soft:#1e293b;--gold:#f59e0b;
+  }
+}
+*{box-sizing:border-box}
+body{
+  margin:0;font-family:-apple-system,BlinkMacSystemFont,"Hiragino Sans","Yu Gothic UI","Noto Sans JP",sans-serif;
+  background:var(--bg);color:var(--fg);line-height:1.7;-webkit-font-smoothing:antialiased;
+}
+a{color:var(--ac);text-decoration:none}
+a:hover{text-decoration:underline}
+.wrap{max-width:960px;margin:0 auto;padding:0 20px}
+header{
+  position:sticky;top:0;z-index:20;backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);
+  background:color-mix(in srgb,var(--bg) 86%,transparent);border-bottom:1px solid var(--border);
+}
+.nav{display:flex;align-items:center;justify-content:space-between;height:60px}
+.brand{font-size:20px;font-weight:900;letter-spacing:.08em;color:var(--fg)}
+.nav-links{display:flex;align-items:center;gap:18px;font-size:14px}
+.nav-links a{color:var(--sub);font-weight:600}
+.nav-links a:hover{color:var(--fg);text-decoration:none}
+.btn{
+  display:inline-flex;align-items:center;justify-content:center;gap:8px;
+  padding:12px 22px;border-radius:999px;font-weight:700;font-size:15px;
+  background:var(--ac);color:#fff;border:1px solid transparent;cursor:pointer;transition:.15s;
+}
+.btn:hover{background:var(--ac-hover);text-decoration:none}
+.btn.sm{padding:8px 16px;font-size:13.5px}
+.btn.ghost{background:transparent;color:var(--fg);border-color:var(--border)}
+.btn.ghost:hover{background:var(--card)}
+.hero{padding:64px 0 48px;text-align:center}
+.badge{
+  display:inline-block;padding:5px 12px;border-radius:999px;font-size:12px;font-weight:700;
+  background:var(--ac-soft);color:var(--ac);margin-bottom:16px;
+}
+h1{font-size:clamp(28px,5vw,44px);line-height:1.25;margin:0 0 16px;font-weight:900;letter-spacing:-.02em}
+.hero p{max-width:620px;margin:0 auto 28px;color:var(--sub);font-size:16px}
+.hero-acts{display:flex;flex-wrap:wrap;justify-content:center;gap:12px}
+section{padding:44px 0}
+h2{font-size:24px;font-weight:800;margin:0 0 22px;text-align:center}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:16px}
+.card{
+  background:var(--card);border:1px solid var(--border);border-radius:18px;padding:20px;
+}
+.card h3{margin:0 0 8px;font-size:16.5px;font-weight:800}
+.card p{margin:0;font-size:14px;color:var(--sub)}
+.pricing-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:18px;max-width:740px;margin:0 auto}
+.plan{position:relative;display:flex;flex-direction:column;gap:12px}
+.plan.pro{border-color:var(--ac);box-shadow:0 0 0 1px var(--ac)}
+.plan-tag{
+  position:absolute;top:-11px;right:18px;background:var(--ac);color:#fff;
+  font-size:11px;font-weight:800;padding:3px 10px;border-radius:999px;
+}
+.price{font-size:28px;font-weight:900;line-height:1.2}
+.price small{font-size:13px;font-weight:600;color:var(--sub)}
+.plan ul{margin:0;padding-left:18px;font-size:14px;color:var(--sub);display:flex;flex-direction:column;gap:6px}
+.note{text-align:center;font-size:12.5px;color:var(--sub);margin-top:14px}
+.platforms{display:flex;flex-wrap:wrap;justify-content:center;gap:12px}
+.plat{
+  background:var(--card);border:1px solid var(--border);border-radius:14px;
+  padding:14px 20px;font-size:14px;font-weight:700;min-width:200px;text-align:center;
+}
+.plat span{display:block;font-size:12px;font-weight:500;color:var(--sub);margin-top:2px}
+footer{
+  margin-top:40px;border-top:1px solid var(--border);padding:28px 0 40px;
+  font-size:13px;color:var(--sub);text-align:center;
+}
+.foot-links{display:flex;flex-wrap:wrap;justify-content:center;gap:18px;margin-bottom:12px}
+.foot-links a{color:var(--sub)}
+@media(max-width:600px){
+  .nav-links a.hide-sm{display:none}
+}
+</style>
+</head>
+<body>
+<header>
+  <div class="wrap nav">
+    <div class="brand">SENRI</div>
+    <nav class="nav-links">
+      <a href="#features" class="hide-sm">機能</a>
+      <a href="#pricing" class="hide-sm">料金</a>
+      <a href="../index.html" class="btn sm">Web版を開く</a>
+    </nav>
+  </div>
+</header>
+
+<main class="wrap">
+  <section class="hero">
+    <div class="badge">将棋研究・棋譜管理アプリ</div>
+    <h1>実戦と定跡をつなぐ、<br>次世代の将棋研究ノート。</h1>
+    <p>SENRIは、棋譜の保存・クラウド同期・同一局面の横断参照・定跡との差分比較をひとつの画面で完結できる将棋研究アプリです。PCでもスマホでも、すぐに研究を始められます。</p>
+    <div class="hero-acts">
+      <a href="../index.html" class="btn">無料でWeb版をはじめる</a>
+      <a href="#pricing" class="btn ghost">料金プランを見る</a>
+    </div>
+  </section>
+
+  <section id="features">
+    <h2>主な機能</h2>
+    <div class="grid">
+      <div class="card">
+        <h3>棋譜保存 &amp; クラウド同期</h3>
+        <p>実戦譜や研究棋譜をフォルダで整理。Googleアカウントでログインすれば、PCとスマホで自動同期できます。</p>
+      </div>
+      <div class="card">
+        <h3>同一局面の横断参照</h3>
+        <p>いま開いている局面と同じ局面が、過去のどの棋譜・定跡に出現したかをワンタップで照合できます。</p>
+      </div>
+      <div class="card">
+        <h3>定跡比較 &amp; 自動追加</h3>
+        <p>実戦譜とマイ定跡を並べて違いをハイライト表示。Proプランなら新しい変化をワンタップで定跡へ追加できます。</p>
+      </div>
+      <div class="card">
+        <h3>My Layout カスタマイズ</h3>
+        <p>盤面・コメント・分岐ツリー・候補手の配置を自分好みに調整して保存できます（PC・タブレット対応）。</p>
+      </div>
+    </div>
+  </section>
+
+  <section id="pricing">
+    <h2>料金プラン</h2>
+    <div class="pricing-grid">
+      <div class="card plan">
+        <h3>Free</h3>
+        <div class="price">¥0 <small>/ ずっと無料</small></div>
+        <ul>
+          <li>棋譜保存：15局まで（ローカル／クラウド共通）</li>
+          <li>同一局面参照：1日3回まで</li>
+          <li>定跡比較：閲覧・ハイライト確認</li>
+          <li>My Layout：1パターン保存</li>
+        </ul>
+        <a href="../index.html" class="btn ghost" style="margin-top:auto">無料で始める</a>
+      </div>
+      <div class="card plan pro">
+        <div class="plan-tag">おすすめ</div>
+        <h3>SENRI Pro</h3>
+        <div class="price">¥480 <small>/ 月（税込）</small></div>
+        <div style="font-size:13.5px;font-weight:700;color:var(--gold)">年額 ¥4,200（月あたり¥350・年間¥1,560お得）</div>
+        <ul>
+          <li>棋譜保存：無制限</li>
+          <li>同一局面参照：無制限</li>
+          <li>定跡比較のワンタップ自動追加</li>
+          <li>My Layout の複数パターン保存</li>
+        </ul>
+        <a href="../index.html" class="btn" style="margin-top:auto">Web版からProに登録</a>
+      </div>
+    </div>
+    <p class="note">※SENRI ProはWeb版からStripe決済で登録でき、いつでもオンラインで解約可能です。</p>
+  </section>
+
+  <section id="platforms">
+    <h2>対応環境</h2>
+    <div class="platforms">
+      <div class="plat">Webブラウザ<span>PC・スマホ・タブレット対応</span></div>
+      <div class="plat">Windows版<span>デスクトップアプリ対応</span></div>
+      <div class="plat">Android版<span>Google Play 公開準備中</span></div>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <div class="wrap">
+    <div class="foot-links">
+      <a href="../index.html">Webアプリを開く</a>
+      <a href="../privacy.html">プライバシーポリシー</a>
+      <a href="../tokushoho.html">特定商取引法に基づく表記</a>
+      <a href="mailto:support.senriapps@gmail.com">お問い合わせ</a>
+    </div>
+    <div>&copy; 2026 SENRI開発チーム</div>
+  </div>
+</footer>
+</body>
+</html>
