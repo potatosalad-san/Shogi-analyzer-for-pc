@@ -4,6 +4,7 @@
     P: '歩', L: '香', N: '桂', S: '銀', G: '金', B: '角', R: '飛', K: '玉',
     '+P': 'と', '+L': '杏', '+N': '圭', '+S': '全', '+B': '馬', '+R': '龍',
   };
+  const HORDER = 'RBGSNLP';
   let dbg = [];
 
   function fromSfen(sfen) {
@@ -66,6 +67,10 @@
 
   function sleep(ms) {
     return new Promise((r) => setTimeout(r, ms));
+  }
+
+  function say(msg) {
+    if (typeof window.toast === 'function') window.toast(msg);
   }
 
   async function readTokenOnce() {
@@ -155,11 +160,334 @@
     return null;
   }
 
+  function parseState(sfen) {
+    const parts = String(sfen || '').trim().split(/\s+/);
+    const rows = (parts[0] || '').split('/');
+    const board = Array.from({ length: 9 }, () => Array(9).fill(null));
+    for (let r = 0; r < 9 && r < rows.length; r++) {
+      let c = 0;
+      let prom = false;
+      for (const ch of rows[r]) {
+        if (ch >= '1' && ch <= '9') { c += parseInt(ch, 10); continue; }
+        if (ch === '+') { prom = true; continue; }
+        if (c < 9) board[r][c] = { k: (prom ? '+' : '') + ch.toUpperCase(), w: ch !== ch.toUpperCase() };
+        c++;
+        prom = false;
+      }
+    }
+    const hand = { b: {}, w: {} };
+    const hs = parts[2] || '-';
+    if (hs !== '-') {
+      let num = '';
+      for (const ch of hs) {
+        if (ch >= '0' && ch <= '9') { num += ch; continue; }
+        const w = ch !== ch.toUpperCase();
+        const k = ch.toUpperCase();
+        if (HORDER.indexOf(k) >= 0) {
+          const m = hand[w ? 'w' : 'b'];
+          m[k] = (m[k] || 0) + (num ? parseInt(num, 10) : 1);
+        }
+        num = '';
+      }
+    }
+    return { board, hand };
+  }
+
+  function buildSfen(st) {
+    const rows = [];
+    for (let r = 0; r < 9; r++) {
+      let s = '';
+      let e = 0;
+      for (let c = 0; c < 9; c++) {
+        const cell = st.board[r][c];
+        if (!cell) { e++; continue; }
+        if (e) { s += e; e = 0; }
+        const base = cell.k.replace('+', '');
+        s += (cell.k[0] === '+' ? '+' : '') + (cell.w ? base.toLowerCase() : base);
+      }
+      if (e) s += e;
+      rows.push(s);
+    }
+    let hs = '';
+    for (const side of ['b', 'w']) {
+      for (const p of HORDER) {
+        const n = st.hand[side][p] || 0;
+        if (n > 0) hs += (n > 1 ? n : '') + (side === 'b' ? p : p.toLowerCase());
+      }
+    }
+    return rows.join('/') + ' b ' + (hs || '-') + ' 1';
+  }
+
+  async function callApi(file, token, corners) {
+    const fd = new FormData();
+    fd.append('file', file, file.name || 'board.jpg');
+    fd.append('use_hand', 'true');
+    if (corners) fd.append('corners', JSON.stringify(corners));
+    const res = await fetch(API_URL, {
+      method: 'POST',
+      headers: { Authorization: 'Bearer ' + token },
+      body: fd,
+    });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok || !data.sfen) throw new Error(data.detail || 'HTTP ' + res.status);
+    return data;
+  }
+
+  function el(tag, css, txt) {
+    const e = document.createElement(tag);
+    if (css) e.style.cssText = css;
+    if (txt != null) e.textContent = txt;
+    return e;
+  }
+
+  const BTN = 'padding:9px 14px;border-radius:999px;border:1px solid var(--lg-border,rgba(18,42,52,.2));background:var(--lg-surface-strong,#fff);color:var(--fg,#111);font-size:13px;font-weight:600;cursor:pointer';
+  const BTN_MAIN = 'padding:11px 16px;border-radius:999px;border:0;background:var(--ac,#1e3a5f);color:#fff;font-size:14px;font-weight:700;cursor:pointer';
+  const PALETTE = ['P', 'L', 'N', 'S', 'G', 'B', 'R', 'K', '+P', '+L', '+N', '+S', '+B', '+R'];
+
+  function pickPiece(current, cb) {
+    const ov = el('div', 'position:fixed;inset:0;z-index:10080;background:rgba(0,0,0,.5);display:flex;align-items:center;justify-content:center;padding:12px;box-sizing:border-box');
+    const box = el('div', 'width:100%;max-width:360px;border-radius:20px;padding:14px;box-sizing:border-box;background:var(--bg,#fff);color:var(--fg,#111);display:flex;flex-direction:column;gap:10px');
+    let gote = current ? current.w : false;
+    box.appendChild(el('div', 'font-weight:800;font-size:15px', '駒を選択'));
+    const sideRow = el('div', 'display:flex;gap:8px');
+    const bSente = el('button', BTN, '▲ 先手');
+    const bGote = el('button', BTN, '▽ 後手');
+    bSente.type = 'button';
+    bGote.type = 'button';
+    function paintSide() {
+      bSente.style.outline = gote ? 'none' : '2px solid var(--ac,#1e3a5f)';
+      bGote.style.outline = gote ? '2px solid var(--ac,#1e3a5f)' : 'none';
+    }
+    bSente.onclick = () => { gote = false; paintSide(); };
+    bGote.onclick = () => { gote = true; paintSide(); };
+    sideRow.appendChild(bSente);
+    sideRow.appendChild(bGote);
+    box.appendChild(sideRow);
+    paintSide();
+    const grid = el('div', 'display:grid;grid-template-columns:repeat(7,1fr);gap:6px');
+    PALETTE.forEach((k) => {
+      const b = el('button', BTN + ';padding:10px 0;font-size:18px;' + (k[0] === '+' ? 'color:#c62828;' : ''), PIECE_MAP[k]);
+      b.type = 'button';
+      b.onclick = () => { ov.remove(); cb({ k, w: gote }); };
+      grid.appendChild(b);
+    });
+    box.appendChild(grid);
+    const row = el('div', 'display:flex;gap:8px;justify-content:space-between');
+    const bEmpty = el('button', BTN, '空にする');
+    const bClose = el('button', BTN, '閉じる');
+    bEmpty.type = 'button';
+    bClose.type = 'button';
+    bEmpty.onclick = () => { ov.remove(); cb(null); };
+    bClose.onclick = () => ov.remove();
+    row.appendChild(bEmpty);
+    row.appendChild(bClose);
+    box.appendChild(row);
+    ov.appendChild(box);
+    document.body.appendChild(ov);
+  }
+
+  function openReview(file, data) {
+    let st = parseState(data.sfen);
+    let corners = (data.corners || []).map((p) => [p[0], p[1]]);
+    let low = new Set((data.low_confidence || []).map((x) => (x.row - 1) + ',' + (x.col - 1)));
+
+    const ov = el('div', 'position:fixed;inset:0;z-index:10060;background:rgba(0,0,0,.55);display:flex;align-items:flex-end;justify-content:center;padding:8px;box-sizing:border-box');
+    const box = el('div', 'width:100%;max-width:520px;max-height:94dvh;overflow-y:auto;border-radius:22px;padding:14px;box-sizing:border-box;background:var(--bg,#fff);color:var(--fg,#111);display:flex;flex-direction:column;gap:12px');
+    ov.appendChild(box);
+
+    box.appendChild(el('div', 'font-weight:800;font-size:16px', '読み取り結果の確認'));
+    box.appendChild(el('div', 'font-size:12px;color:var(--sub,#666);line-height:1.5', '① 写真の四隅がずれていたらドラッグで直して「再解析」。② 盤面のマスをタップして駒を修正（赤枠は自信が低いマス）。③ 持ち駒を修正して「読み込む」。'));
+
+    const canvas = el('canvas', 'width:100%;border-radius:12px;touch-action:none;background:#222');
+    box.appendChild(canvas);
+    const status = el('div', 'font-size:12px;color:var(--sub,#666);min-height:16px');
+    const reBtn = el('button', BTN, 'この四隅で再解析');
+    reBtn.type = 'button';
+    box.appendChild(reBtn);
+    box.appendChild(status);
+
+    const img = new Image();
+    const url = URL.createObjectURL(file);
+    let scale = 1;
+    let drag = -1;
+    function draw() {
+      if (!img.naturalWidth) return;
+      const ctx = canvas.getContext('2d');
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+      ctx.lineWidth = 2;
+      ctx.strokeStyle = '#00e676';
+      ctx.beginPath();
+      corners.forEach((p, i) => {
+        const x = p[0] * scale;
+        const y = p[1] * scale;
+        if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+      });
+      ctx.closePath();
+      ctx.stroke();
+      const names = ['左上', '右上', '右下', '左下'];
+      corners.forEach((p, i) => {
+        const x = p[0] * scale;
+        const y = p[1] * scale;
+        ctx.beginPath();
+        ctx.arc(x, y, 11, 0, Math.PI * 2);
+        ctx.fillStyle = 'rgba(255,23,68,.55)';
+        ctx.fill();
+        ctx.strokeStyle = '#fff';
+        ctx.stroke();
+        ctx.fillStyle = '#fff';
+        ctx.font = 'bold 12px sans-serif';
+        ctx.fillText(names[i], x + 14, y - 8);
+      });
+    }
+    img.onload = () => {
+      const W = Math.min(480, Math.max(260, window.innerWidth - 40));
+      scale = W / img.naturalWidth;
+      canvas.width = Math.round(img.naturalWidth * scale);
+      canvas.height = Math.round(img.naturalHeight * scale);
+      draw();
+    };
+    img.src = url;
+    function pos(e) {
+      const r = canvas.getBoundingClientRect();
+      return [(e.clientX - r.left) * (canvas.width / r.width) / scale, (e.clientY - r.top) * (canvas.height / r.height) / scale];
+    }
+    canvas.addEventListener('pointerdown', (e) => {
+      const p = pos(e);
+      let best = -1;
+      let bd = 1e9;
+      corners.forEach((c, i) => {
+        const d = Math.hypot(c[0] - p[0], c[1] - p[1]) * scale;
+        if (d < bd) { bd = d; best = i; }
+      });
+      if (bd < 40) {
+        drag = best;
+        corners[best] = p;
+        try { canvas.setPointerCapture(e.pointerId); } catch (_) {}
+        draw();
+      }
+      e.preventDefault();
+    });
+    canvas.addEventListener('pointermove', (e) => {
+      if (drag < 0) return;
+      corners[drag] = pos(e);
+      draw();
+      e.preventDefault();
+    });
+    const endDrag = () => { drag = -1; };
+    canvas.addEventListener('pointerup', endDrag);
+    canvas.addEventListener('pointercancel', endDrag);
+
+    box.appendChild(el('div', 'font-weight:700;font-size:13px', '盤面（マスをタップして修正）'));
+    const boardEl = el('div', 'display:grid;grid-template-columns:repeat(9,1fr);width:100%;max-width:380px;margin:0 auto;background:#edd69e;border:2px solid #6b4b1f;border-radius:6px;overflow:hidden');
+    box.appendChild(boardEl);
+    function renderBoard() {
+      boardEl.innerHTML = '';
+      for (let r = 0; r < 9; r++) {
+        for (let c = 0; c < 9; c++) {
+          const cell = st.board[r][c];
+          const isLow = low.has(r + ',' + c);
+          const d = el('div', 'aspect-ratio:1;display:flex;align-items:center;justify-content:center;border:1px solid rgba(60,38,10,.55);cursor:pointer;box-sizing:border-box;color:#1c1006;font-weight:700;font-size:clamp(14px,5vw,22px);' + (isLow ? 'outline:2px solid #e53935;outline-offset:-2px;background:rgba(229,57,53,.18);' : ''));
+          if (cell) {
+            const s = el('span', 'display:inline-block;' + (cell.w ? 'transform:rotate(180deg);' : '') + (cell.k[0] === '+' ? 'color:#c62828;' : ''), PIECE_MAP[cell.k] || '?');
+            d.appendChild(s);
+          }
+          d.onclick = () => {
+            pickPiece(cell, (v) => {
+              st.board[r][c] = v;
+              low.delete(r + ',' + c);
+              renderBoard();
+            });
+          };
+          boardEl.appendChild(d);
+        }
+      }
+    }
+    renderBoard();
+
+    box.appendChild(el('div', 'font-weight:700;font-size:13px', '持ち駒'));
+    const handEl = el('div', 'display:flex;flex-direction:column;gap:8px');
+    box.appendChild(handEl);
+    function renderHands() {
+      handEl.innerHTML = '';
+      [['b', '▲ 先手'], ['w', '▽ 後手']].forEach(([side, label]) => {
+        const wrap = el('div', 'display:flex;flex-direction:column;gap:4px');
+        wrap.appendChild(el('div', 'font-size:12px;color:var(--sub,#666)', label));
+        const row = el('div', 'display:grid;grid-template-columns:repeat(7,1fr);gap:4px');
+        for (const p of HORDER) {
+          const n = st.hand[side][p] || 0;
+          const cellBox = el('div', 'display:flex;flex-direction:column;align-items:center;gap:2px;padding:4px 0;border-radius:10px;border:1px solid var(--lg-border,rgba(18,42,52,.2));' + (n > 0 ? 'background:rgba(30,58,95,.12);' : ''));
+          cellBox.appendChild(el('div', 'font-size:16px;font-weight:700', PIECE_MAP[p]));
+          const cnt = el('div', 'font-size:14px;font-weight:700', String(n));
+          const ctrl = el('div', 'display:flex;gap:4px');
+          const minus = el('button', 'width:26px;height:26px;border-radius:999px;border:1px solid var(--lg-border,rgba(18,42,52,.25));background:transparent;color:inherit;font-size:15px;cursor:pointer;padding:0', '−');
+          const plus = el('button', 'width:26px;height:26px;border-radius:999px;border:1px solid var(--lg-border,rgba(18,42,52,.25));background:transparent;color:inherit;font-size:15px;cursor:pointer;padding:0', '+');
+          minus.type = 'button';
+          plus.type = 'button';
+          minus.onclick = () => { st.hand[side][p] = Math.max(0, (st.hand[side][p] || 0) - 1); renderHands(); };
+          plus.onclick = () => { st.hand[side][p] = (st.hand[side][p] || 0) + 1; renderHands(); };
+          ctrl.appendChild(minus);
+          ctrl.appendChild(plus);
+          cellBox.appendChild(cnt);
+          cellBox.appendChild(ctrl);
+          row.appendChild(cellBox);
+        }
+        wrap.appendChild(row);
+        handEl.appendChild(wrap);
+      });
+    }
+    renderHands();
+
+    reBtn.onclick = async () => {
+      reBtn.disabled = true;
+      status.textContent = '再解析中…';
+      try {
+        const token = await getIdToken();
+        if (!token) throw new Error('ログインが必要です');
+        const d = await callApi(file, token, corners);
+        st = parseState(d.sfen);
+        low = new Set((d.low_confidence || []).map((x) => (x.row - 1) + ',' + (x.col - 1)));
+        corners = (d.corners || corners).map((p) => [p[0], p[1]]);
+        draw();
+        renderBoard();
+        renderHands();
+        status.textContent = '再解析しました。盤面を確認してください。';
+      } catch (e) {
+        status.textContent = '再解析に失敗しました: ' + (e.message || e);
+      }
+      reBtn.disabled = false;
+    };
+
+    const actions = el('div', 'display:flex;gap:8px;justify-content:space-between;position:sticky;bottom:0;padding-top:6px;background:var(--bg,#fff)');
+    const cancel = el('button', BTN, 'キャンセル');
+    const ok = el('button', BTN_MAIN + ';flex:1', 'この内容で読み込む');
+    cancel.type = 'button';
+    ok.type = 'button';
+    cancel.onclick = () => { URL.revokeObjectURL(url); ov.remove(); };
+    ok.onclick = () => {
+      const sfen = buildSfen(st);
+      const now = new Date();
+      const stamp = (now.getMonth() + 1) + '/' + now.getDate() + ' ' +
+        String(now.getHours()).padStart(2, '0') + ':' + String(now.getMinutes()).padStart(2, '0');
+      const o = window.mkGame('写真から読込 ' + stamp, { ch: [], c: '', sfen });
+      window.openGame(o);
+      if (typeof window.save === 'function') window.save();
+      URL.revokeObjectURL(url);
+      ov.remove();
+      say('盤面を読み込みました！');
+    };
+    actions.appendChild(cancel);
+    actions.appendChild(ok);
+    box.appendChild(actions);
+
+    document.body.appendChild(ov);
+  }
+
   async function importFromPhoto() {
-    if (typeof window.toast === 'function') window.toast('ログイン状態を確認中…');
+    say('ログイン状態を確認中…');
     const token = await getIdToken();
     if (!token) {
-      if (typeof window.toast === 'function') window.toast('写真からの盤面読込にはログインが必要です [v2 ' + dbg.slice(-4).join(',') + ']');
+      say('写真からの盤面読込にはログインが必要です [v3 ' + dbg.slice(-4).join(',') + ']');
       return;
     }
     const input = document.createElement('input');
@@ -168,35 +496,12 @@
     input.onchange = async () => {
       const file = input.files && input.files[0];
       if (!file) return;
-      if (typeof window.toast === 'function') window.toast('写真を解析中…（初回は数秒かかります）');
+      say('写真を解析中…（初回は数秒かかります）');
       try {
-        const fd = new FormData();
-        fd.append('file', file, file.name || 'board.jpg');
-        fd.append('use_hand', 'true');
-        const res = await fetch(API_URL, {
-          method: 'POST',
-          headers: { Authorization: 'Bearer ' + token },
-          body: fd,
-        });
-        const data = await res.json().catch(() => ({}));
-        if (!res.ok || !data.sfen) {
-          throw new Error(data.detail || 'HTTP ' + res.status);
-        }
-        const now = new Date();
-        const stamp = (now.getMonth() + 1) + '/' + now.getDate() + ' ' +
-          String(now.getHours()).padStart(2, '0') + ':' + String(now.getMinutes()).padStart(2, '0');
-        const title = '写真から読込 ' + stamp;
-        const root = { ch: [], c: '', sfen: data.sfen };
-        const o = window.mkGame(title, root);
-        window.openGame(o);
-        if (typeof window.save === 'function') window.save();
-        const lowCount = Array.isArray(data.low_confidence) ? data.low_confidence.length : 0;
-        const msg = lowCount > 0
-          ? '盤面を読み込みました（要確認マス: ' + lowCount + '件）'
-          : '盤面を読み込みました！';
-        if (typeof window.toast === 'function') window.toast(msg);
+        const data = await callApi(file, token, null);
+        openReview(file, data);
       } catch (e) {
-        if (typeof window.toast === 'function') window.toast('写真解析に失敗しました: ' + (e.message || e));
+        say('写真解析に失敗しました: ' + (e.message || e));
       }
     };
     input.click();
