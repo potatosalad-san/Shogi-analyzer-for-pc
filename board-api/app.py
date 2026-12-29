@@ -257,12 +257,19 @@ def detect_hand_yolo(
     img: np.ndarray,
     pts: np.ndarray,
     conf_thr: float = 0.35,
-) -> list:
+) -> tuple[list, dict]:
+    info: dict = {"yolo_loaded": yolo is not None, "image": [int(img.shape[1]), int(img.shape[0])], "boxes": 0, "confs": [], "items": 0}
     if yolo is None:
-        return []
+        return [], info
     masked = img.copy()
     cv2.fillPoly(masked, [np.int32(pts).reshape(-1, 1, 2)], (0, 0, 0))
     res = yolo.predict(masked, imgsz=1024, conf=conf_thr, iou=0.45, verbose=False)[0]
+    info["boxes"] = len(res.boxes)
+    info["confs"] = [round(float(b.conf[0]), 2) for b in res.boxes]
+    try:
+        info["names"] = {int(k): str(v) for k, v in dict(res.names).items()}
+    except Exception:
+        pass
     items = []
     for box in res.boxes:
         x1, y1, x2, y2 = map(float, box.xyxy[0].tolist())
@@ -273,7 +280,8 @@ def detect_hand_yolo(
         cnt = read_hand_count(ocr, masked, x1, y1, x2, y2, piece)
         for _ in range(cnt):
             items.append([cx, cy, piece, cls_conf, side, side_len])
-    return items
+    info["items"] = len(items)
+    return items, info
 
 
 def hand_sfen(items: list) -> str:
@@ -317,6 +325,7 @@ async def lifespan(_: FastAPI):
     yolo = YOLO(str(HAND_YOLO_PATH)) if HAND_YOLO_PATH.exists() else None
     ocr = RapidOCR()
     STATE.update({"m": m, "classes": classes, "cm": cm, "rm": rm, "yolo": yolo, "ocr": ocr})
+    print(f"[startup] corner={cm is not None} refine={rm is not None} yolo={yolo is not None}", flush=True)
     yield
     STATE.clear()
 
@@ -334,7 +343,13 @@ app.add_middleware(
 
 @app.get("/health")
 def health():
-    return {"status": "ok", "models_loaded": "m" in STATE}
+    return {
+        "status": "ok",
+        "models_loaded": "m" in STATE,
+        "corner_loaded": STATE.get("cm") is not None,
+        "refine_loaded": STATE.get("rm") is not None,
+        "yolo_loaded": STATE.get("yolo") is not None,
+    }
 
 
 @app.post("/predict")
@@ -366,9 +381,12 @@ async def predict(
     result = classify_board(STATE["m"], STATE["classes"], warped)
 
     hand = "-"
+    hand_debug: dict = {"use_hand": bool(use_hand)}
     if use_hand:
-        items = detect_hand_yolo(STATE["yolo"], STATE["ocr"], STATE["m"], STATE["classes"], img, pts)
+        items, info = detect_hand_yolo(STATE["yolo"], STATE["ocr"], STATE["m"], STATE["classes"], img, pts)
         hand = hand_sfen(items)
+        hand_debug.update(info)
+    print(f"[hand] {hand_debug} -> {hand}", flush=True)
 
     sfen = to_sfen(result, hand)
     low = [
@@ -379,6 +397,7 @@ async def predict(
     return {
         "sfen": sfen,
         "hand": hand,
+        "hand_debug": hand_debug,
         "corners": [[round(float(x), 1), round(float(y), 1)] for x, y in pts],
         "low_confidence": low,
         "uid": user.get("uid"),
