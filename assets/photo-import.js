@@ -309,13 +309,16 @@
     const img = new Image();
     const url = URL.createObjectURL(file);
     let scale = 1;
+    let k = 1;
     let drag = -1;
     function draw() {
       if (!img.naturalWidth) return;
       const ctx = canvas.getContext('2d');
+      ctx.imageSmoothingEnabled = true;
+      ctx.imageSmoothingQuality = 'high';
       ctx.clearRect(0, 0, canvas.width, canvas.height);
       ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
-      ctx.lineWidth = 2;
+      ctx.lineWidth = 2 * k;
       ctx.strokeStyle = '#00e676';
       ctx.beginPath();
       corners.forEach((p, i) => {
@@ -330,21 +333,54 @@
         const x = p[0] * scale;
         const y = p[1] * scale;
         ctx.beginPath();
-        ctx.arc(x, y, 11, 0, Math.PI * 2);
+        ctx.arc(x, y, 9 * k, 0, Math.PI * 2);
         ctx.fillStyle = 'rgba(255,23,68,.55)';
         ctx.fill();
+        ctx.lineWidth = 1.5 * k;
         ctx.strokeStyle = '#fff';
         ctx.stroke();
         ctx.fillStyle = '#fff';
-        ctx.font = 'bold 12px sans-serif';
-        ctx.fillText(names[i], x + 14, y - 8);
+        ctx.font = 'bold ' + Math.round(12 * k) + 'px sans-serif';
+        ctx.fillText(names[i], x + 13 * k, y - 8 * k);
       });
+      if (drag >= 0) {
+        const p = corners[drag];
+        const L = 110 * k;
+        const zoom = 3;
+        const src = L / (zoom * scale);
+        const px = p[0] * scale;
+        const py = p[1] * scale;
+        const lx = (px < L + 24 * k && py < L + 24 * k) ? canvas.width - L - 8 * k : 8 * k;
+        const ly = 8 * k;
+        ctx.save();
+        ctx.beginPath();
+        ctx.rect(lx, ly, L, L);
+        ctx.clip();
+        ctx.fillStyle = '#000';
+        ctx.fillRect(lx, ly, L, L);
+        ctx.drawImage(img, p[0] - src / 2, p[1] - src / 2, src, src, lx, ly, L, L);
+        ctx.lineWidth = 1 * k;
+        ctx.strokeStyle = '#ff1744';
+        ctx.beginPath();
+        ctx.moveTo(lx + L / 2, ly);
+        ctx.lineTo(lx + L / 2, ly + L);
+        ctx.moveTo(lx, ly + L / 2);
+        ctx.lineTo(lx + L, ly + L / 2);
+        ctx.stroke();
+        ctx.restore();
+        ctx.lineWidth = 2 * k;
+        ctx.strokeStyle = '#fff';
+        ctx.strokeRect(lx, ly, L, L);
+      }
     }
     img.onload = () => {
-      const W = Math.min(480, Math.max(260, window.innerWidth - 40));
-      scale = W / img.naturalWidth;
-      canvas.width = Math.round(img.naturalWidth * scale);
+      const cssW = Math.round(canvas.getBoundingClientRect().width) || Math.min(480, window.innerWidth - 40);
+      const dpr = Math.min(window.devicePixelRatio || 1, 3);
+      const targetW = Math.max(1, Math.min(img.naturalWidth, Math.round(cssW * dpr)));
+      scale = targetW / img.naturalWidth;
+      canvas.width = targetW;
       canvas.height = Math.round(img.naturalHeight * scale);
+      k = targetW / cssW;
       draw();
     };
     img.src = url;
@@ -360,7 +396,7 @@
         const d = Math.hypot(c[0] - p[0], c[1] - p[1]) * scale;
         if (d < bd) { bd = d; best = i; }
       });
-      if (bd < 40) {
+      if (bd < 40 * k) {
         drag = best;
         corners[best] = p;
         try { canvas.setPointerCapture(e.pointerId); } catch (_) {}
@@ -374,7 +410,7 @@
       draw();
       e.preventDefault();
     });
-    const endDrag = () => { drag = -1; };
+    const endDrag = () => { drag = -1; draw(); };
     canvas.addEventListener('pointerup', endDrag);
     canvas.addEventListener('pointercancel', endDrag);
 
