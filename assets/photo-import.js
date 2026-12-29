@@ -4,6 +4,7 @@
     P: '歩', L: '香', N: '桂', S: '銀', G: '金', B: '角', R: '飛', K: '玉',
     '+P': 'と', '+L': '杏', '+N': '圭', '+S': '全', '+B': '馬', '+R': '龍',
   };
+  let dbg = [];
 
   function fromSfen(sfen) {
     const parts = String(sfen || '').trim().split(/\s+/);
@@ -63,7 +64,11 @@
     };
   }
 
-  async function getIdToken() {
+  function sleep(ms) {
+    return new Promise((r) => setTimeout(r, ms));
+  }
+
+  async function readTokenOnce() {
     try {
       const fb = window.firebase;
       const u = fb && fb.auth && fb.auth().currentUser;
@@ -71,7 +76,10 @@
         const t = await u.getIdToken();
         if (t) return t;
       }
-    } catch (_) {}
+      dbg.push('sdk:' + (fb ? 'nouser' : 'none'));
+    } catch (_) {
+      dbg.push('sdk:err');
+    }
 
     try {
       if (typeof indexedDB !== 'undefined') {
@@ -80,11 +88,16 @@
           const finish = (v) => { if (!done) { done = true; resolve(v); } };
           try {
             const req = indexedDB.open('firebaseLocalStorageDb');
+            req.onupgradeneeded = () => {
+              try { req.transaction.abort(); } catch (_) {}
+              finish(null);
+            };
             req.onerror = () => finish(null);
             req.onsuccess = () => {
               const db = req.result;
               if (!db.objectStoreNames.contains('firebaseLocalStorage')) {
                 db.close();
+                dbg.push('idb:nostore');
                 finish(null);
                 return;
               }
@@ -95,6 +108,7 @@
                 const rows = g.result || [];
                 db.close();
                 const hit = rows.find((r) => r && r.value && r.value.uid);
+                if (!hit) dbg.push('idb:rows' + rows.length);
                 finish(hit ? hit.value : null);
               };
             };
@@ -105,27 +119,47 @@
         });
         const t = rec && rec.stsTokenManager && rec.stsTokenManager.accessToken;
         if (t) return t;
+      } else {
+        dbg.push('idb:none');
       }
-    } catch (_) {}
+    } catch (_) {
+      dbg.push('idb:err');
+    }
 
     try {
+      let found = 0;
       for (let i = 0; i < localStorage.length; i++) {
         const k = localStorage.key(i);
         if (k && k.indexOf('firebase:authUser:') === 0) {
+          found++;
           const v = JSON.parse(localStorage.getItem(k) || 'null');
           const t = v && v.stsTokenManager && v.stsTokenManager.accessToken;
           if (t) return t;
         }
       }
-    } catch (_) {}
+      dbg.push('ls:' + found);
+    } catch (_) {
+      dbg.push('ls:err');
+    }
 
     return null;
   }
 
+  async function getIdToken() {
+    dbg = [];
+    for (let i = 0; i < 8; i++) {
+      const t = await readTokenOnce();
+      if (t) return t;
+      if (i < 7) await sleep(500);
+    }
+    return null;
+  }
+
   async function importFromPhoto() {
+    if (typeof window.toast === 'function') window.toast('ログイン状態を確認中…');
     const token = await getIdToken();
     if (!token) {
-      if (typeof window.toast === 'function') window.toast('写真からの盤面読込にはログインが必要です');
+      if (typeof window.toast === 'function') window.toast('写真からの盤面読込にはログインが必要です [v2 ' + dbg.slice(-4).join(',') + ']');
       return;
     }
     const input = document.createElement('input');
