@@ -64,14 +64,62 @@
   }
 
   async function getIdToken() {
-    const fb = window.firebase;
-    const u = fb && fb.auth && fb.auth().currentUser;
-    if (!u) return null;
     try {
-      return await u.getIdToken();
-    } catch (_) {
-      return null;
-    }
+      const fb = window.firebase;
+      const u = fb && fb.auth && fb.auth().currentUser;
+      if (u && u.uid) {
+        const t = await u.getIdToken();
+        if (t) return t;
+      }
+    } catch (_) {}
+
+    try {
+      if (typeof indexedDB !== 'undefined') {
+        const rec = await new Promise((resolve) => {
+          let done = false;
+          const finish = (v) => { if (!done) { done = true; resolve(v); } };
+          try {
+            const req = indexedDB.open('firebaseLocalStorageDb');
+            req.onerror = () => finish(null);
+            req.onsuccess = () => {
+              const db = req.result;
+              if (!db.objectStoreNames.contains('firebaseLocalStorage')) {
+                db.close();
+                finish(null);
+                return;
+              }
+              const tx = db.transaction('firebaseLocalStorage', 'readonly');
+              const g = tx.objectStore('firebaseLocalStorage').getAll();
+              g.onerror = () => { db.close(); finish(null); };
+              g.onsuccess = () => {
+                const rows = g.result || [];
+                db.close();
+                const hit = rows.find((r) => r && r.value && r.value.uid);
+                finish(hit ? hit.value : null);
+              };
+            };
+          } catch (_) {
+            finish(null);
+          }
+          setTimeout(() => finish(null), 2000);
+        });
+        const t = rec && rec.stsTokenManager && rec.stsTokenManager.accessToken;
+        if (t) return t;
+      }
+    } catch (_) {}
+
+    try {
+      for (let i = 0; i < localStorage.length; i++) {
+        const k = localStorage.key(i);
+        if (k && k.indexOf('firebase:authUser:') === 0) {
+          const v = JSON.parse(localStorage.getItem(k) || 'null');
+          const t = v && v.stsTokenManager && v.stsTokenManager.accessToken;
+          if (t) return t;
+        }
+      }
+    } catch (_) {}
+
+    return null;
   }
 
   async function importFromPhoto() {
