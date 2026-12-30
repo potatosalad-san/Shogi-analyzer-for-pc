@@ -1,3 +1,4 @@
+/* SENRI Photo Import */
 (function () {
   const API_URL = 'https://senri-board-api-492335758380.asia-northeast1.run.app/predict';
   const PIECE_MAP = {
