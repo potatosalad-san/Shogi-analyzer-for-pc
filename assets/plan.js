@@ -58,6 +58,24 @@
     checked:false,
     proUntil:0
   };
+  let currentModalReason=null;
+  let unlockTimer=null;
+
+  function lockBackdrop(){
+    if(unlockTimer){clearTimeout(unlockTimer);unlockTimer=null}
+    document.body.classList.add('senri-modal-open');
+  }
+
+  function unlockBackdrop(){
+    if(unlockTimer)clearTimeout(unlockTimer);
+    unlockTimer=setTimeout(()=>{
+      unlockTimer=null;
+      const hasOther=document.getElementById('kl-plan-ov')
+        ||document.getElementById('senri-photo-ov')
+        ||document.getElementById('senri-photo-loading');
+      if(!hasOther)document.body.classList.remove('senri-modal-open');
+    },320);
+  }
 
   function todayKey(){
     const d=new Date();
@@ -214,6 +232,7 @@
         state.proUntil=0;
         state.checked=true;
         updateBadges();
+        if(currentModalReason&&document.getElementById('kl-plan-ov'))showLimitModal(currentModalReason);
         if(showToast&&typeof toast==='function')toast('ログインしていません（Freeプラン）');
         return;
       }
@@ -258,6 +277,7 @@
 
       state.checked=true;
       updateBadges();
+      if(currentModalReason&&document.getElementById('kl-plan-ov'))showLimitModal(currentModalReason);
       if(showToast&&typeof toast==='function'){
         toast(isPro()?'SENRI Proが有効です':'現在のプラン：Free');
       }
@@ -270,6 +290,7 @@
   /* --- Styles --- */
   const css=document.createElement('style');
   css.textContent=''
+    +'body.senri-modal-open > header,body.senri-modal-open > main{pointer-events:none!important;user-select:none!important}'
     +'.kl-plan-pill{display:inline-flex;align-items:center;gap:6px;padding:4px 10px;border-radius:999px;font-size:11.5px;font-weight:700;border:1px solid var(--lg-border);background:var(--lg-surface-strong);color:var(--fg);cursor:pointer;align-self:flex-start}'
     +'.kl-plan-pill.pro{background:var(--ac);color:#fff;border-color:transparent}'
     +'.kl-plan-pill.warn{border-color:#e53935;color:#e53935}'
@@ -277,25 +298,42 @@
     +'#kl-plan-card .pl-row{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:6px 0;font-size:13px;border-bottom:1px solid var(--lg-border)}'
     +'#kl-plan-card .pl-row:last-of-type{border-bottom:0}'
     +'#kl-plan-card .pl-acts{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}'
-    +'#kl-plan-ov{position:fixed;inset:0;z-index:10050;background:rgba(0,0,0,.48);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);display:flex;align-items:flex-end;justify-content:center;padding:12px;box-sizing:border-box}'
-    +'@media(min-width:720px){#kl-plan-ov{align-items:center}}'
-    +'#kl-plan-box{width:100%;max-width:480px;max-height:86dvh;overflow-y:auto;border-radius:24px;padding:18px;box-sizing:border-box;background:var(--bg,#fff);color:var(--fg,#111);border:1px solid var(--lg-border);box-shadow:0 18px 48px rgba(0,0,0,.3);display:flex;flex-direction:column;gap:12px}'
-    +'#kl-plan-box h3{margin:0;font-size:16px;font-weight:800}'
-    +'#kl-plan-box .pl-sub{font-size:13px;color:var(--sub);line-height:1.55}'
-    +'#kl-plan-box .pl-tbl{width:100%;border-collapse:collapse;font-size:12.5px}'
-    +'#kl-plan-box .pl-tbl th,#kl-plan-box .pl-tbl td{padding:7px 6px;border-bottom:1px solid var(--lg-border);text-align:left}'
-    +'#kl-plan-box .pl-tbl th{color:var(--sub);font-weight:700}'
-    +'#kl-plan-box .pl-price{display:grid;grid-template-columns:1fr 1fr;gap:8px}'
-    +'#kl-plan-box .pl-opt{border-radius:16px;padding:12px;border:1px solid var(--lg-border);background:var(--lg-surface);display:flex;flex-direction:column;gap:4px}'
-    +'#kl-plan-box .pl-opt.rec{border-color:var(--ac);box-shadow:0 0 0 1px var(--ac)}'
-    +'#kl-plan-box .pl-opt b{font-size:15px}'
-    +'#kl-plan-box .pl-opt small{font-size:11px;color:var(--sub)}'
-    +'#kl-plan-box .pl-btns{display:flex;flex-direction:column;gap:8px}';
+    +'#kl-plan-ov{position:fixed;inset:0;z-index:20050;background:var(--bg,#eef4f6);color:var(--fg,#132229);display:flex;flex-direction:column;width:100vw;height:100dvh;box-sizing:border-box;overflow:hidden;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}'
+    +'#kl-plan-hd{flex:none;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:14px 18px;border-bottom:1px solid var(--lg-border);background:var(--lg-surface-strong);backdrop-filter:var(--lg-blur);-webkit-backdrop-filter:var(--lg-blur)}'
+    +'#kl-plan-hd h3{margin:0;font-size:19px;font-weight:800;letter-spacing:.02em}'
+    +'#kl-plan-x{width:40px;height:40px;border-radius:999px;border:1px solid var(--lg-border);background:var(--lg-surface);color:var(--fg);font-size:22px;line-height:1;display:inline-flex;align-items:center;justify-content:center;cursor:pointer;flex:none}'
+    +'#kl-plan-scroll{flex:1;min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:18px 16px 32px;box-sizing:border-box}'
+    +'#kl-plan-box{width:100%;max-width:680px;margin:0 auto;display:flex;flex-direction:column;gap:16px;box-sizing:border-box}'
+    +'#kl-plan-box .pl-status{border-radius:22px;padding:16px 18px;border:1px solid var(--lg-border);background:var(--lg-surface-strong);box-shadow:var(--lg-shadow-sm);display:flex;flex-direction:column;gap:10px}'
+    +'#kl-plan-box .pl-status-top{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}'
+    +'#kl-plan-box .pl-badge{display:inline-flex;align-items:center;gap:6px;padding:6px 14px;border-radius:999px;font-size:14px;font-weight:800;background:var(--lg-surface-thin);border:1px solid var(--lg-border);color:var(--fg)}'
+    +'#kl-plan-box .pl-badge.pro{background:var(--ac);color:#fff;border-color:transparent}'
+    +'#kl-plan-box .pl-auth{font-size:12.5px;color:var(--sub);font-weight:600}'
+    +'#kl-plan-box .pl-stats{display:grid;grid-template-columns:1fr 1fr;gap:10px}'
+    +'#kl-plan-box .pl-stat{border-radius:14px;padding:10px 12px;background:var(--lg-surface-thin);border:1px solid var(--lg-border);display:flex;flex-direction:column;gap:3px}'
+    +'#kl-plan-box .pl-stat span{font-size:11.5px;color:var(--sub)}'
+    +'#kl-plan-box .pl-stat b{font-size:15px}'
+    +'#kl-plan-box .pl-sub{font-size:14.5px;color:var(--sub);line-height:1.65}'
+    +'#kl-plan-box .pl-tbl{width:100%;border-collapse:collapse;font-size:14px;background:var(--lg-surface-strong);border-radius:18px;overflow:hidden;border:1px solid var(--lg-border)}'
+    +'#kl-plan-box .pl-tbl th,#kl-plan-box .pl-tbl td{padding:11px 12px;border-bottom:1px solid var(--lg-border);text-align:left}'
+    +'#kl-plan-box .pl-tbl tr:last-child td{border-bottom:0}'
+    +'#kl-plan-box .pl-tbl th{color:var(--sub);font-weight:700;background:var(--lg-surface-thin)}'
+    +'#kl-plan-box .pl-price{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px}'
+    +'#kl-plan-box .pl-opt{border-radius:20px;padding:16px;border:1px solid var(--lg-border);background:var(--lg-surface-strong);display:flex;flex-direction:column;gap:6px;box-shadow:var(--lg-shadow-sm)}'
+    +'#kl-plan-box .pl-opt.rec{border-color:var(--ac);box-shadow:0 0 0 2px var(--ac)}'
+    +'#kl-plan-box .pl-opt span{font-size:13px;color:var(--sub);font-weight:700}'
+    +'#kl-plan-box .pl-opt b{font-size:20px;font-weight:800}'
+    +'#kl-plan-box .pl-opt small{font-size:12.5px;color:var(--sub)}'
+    +'#kl-plan-box .pl-btns{display:flex;flex-direction:column;gap:10px;margin-top:4px}'
+    +'#kl-plan-box .pl-btns .ab{width:100%;padding:13px 18px;font-size:15px;margin:0;border-radius:16px}'
+    +'#kl-plan-box .pl-btns .ab.primary{background:var(--ac);color:#fff;border-color:transparent;font-weight:800}';
   document.head.appendChild(css);
 
   function closePlanModal(){
+    currentModalReason=null;
     const el=document.getElementById('kl-plan-ov');
     if(el)el.remove();
+    unlockBackdrop();
   }
 
   async function openCheckout(url,label){
@@ -316,8 +354,25 @@
     window.open(url+uidParam,'_blank','noopener');
   }
 
+  function formatUntil(ms){
+    if(!ms)return '';
+    try{
+      const d=new Date(ms);
+      return d.getFullYear()+'/'+(d.getMonth()+1)+'/'+d.getDate()+' まで有効';
+    }catch(e){return ''}
+  }
+
   function showLimitModal(reason){
-    closePlanModal();
+    const existing=document.getElementById('kl-plan-ov');
+    if(existing)existing.remove();
+    currentModalReason=reason||'info';
+    lockBackdrop();
+
+    const pro=isPro();
+    const kCnt=activeKifuCount();
+    const rCnt=getRefCount();
+    const untilTxt=pro&&state.proUntil?formatUntil(state.proUntil):'';
+
     const reasons={
       kifu:{
         title:'棋譜の保存上限（'+CONFIG.FREE_MAX_KIFU+'局）に達しました',
@@ -336,21 +391,42 @@
         body:'Freeプランでは標準レイアウトまたは1パターンまで保存できます。'
       },
       info:{
-        title:isPro()?'現在のプラン：SENRI Pro':'SENRI プラン（Free / Pro）',
-        body:isPro()?'すべてのPro機能が利用可能です。':'棋譜数や参照回数の制限を解除して、研究と実戦をフル活用できます。'
+        title:pro?'プラン・課金（SENRI Pro）':'SENRI プラン（Free / Pro）',
+        body:pro?'すべてのPro機能が利用可能です。':'棋譜数や参照回数の制限を解除して、研究と実戦をフル活用できます。'
       }
     };
-    const r=reasons[reason]||reasons.info;
+    const r=reasons[currentModalReason]||reasons.info;
+
+    const statusHtml='<div class="pl-status">'
+      +'<div class="pl-status-top">'
+      +'<span class="pl-badge'+(pro?' pro':'')+'">'+(pro?'★ SENRI Pro（課金中）':'Free プラン（無料）')+'</span>'
+      +'<span class="pl-auth">'+(state.uid?'ログイン中':'未ログイン')+(untilTxt?' ・ '+untilTxt:'')+'</span>'
+      +'</div>'
+      +'<div class="pl-stats">'
+      +'<div class="pl-stat"><span>棋譜保存数</span><b>'+(pro?kCnt+'局（無制限）':kCnt+' / '+CONFIG.FREE_MAX_KIFU+'局')+'</b></div>'
+      +'<div class="pl-stat"><span>本日の同一局面参照</span><b>'+(pro?'無制限':rCnt+' / '+CONFIG.FREE_REF_PER_DAY+'回')+'</b></div>'
+      +'</div>'
+      +'</div>';
 
     const ov=document.createElement('div');
     ov.id='kl-plan-ov';
-    ov.onclick=e=>{if(e.target===ov)closePlanModal()};
+    ['click','pointerdown','touchstart'].forEach(ev=>{
+      ov.addEventListener(ev,e=>e.stopPropagation());
+    });
+
+    const hd=document.createElement('div');
+    hd.id='kl-plan-hd';
+    hd.innerHTML='<h3>'+r.title+'</h3><button type="button" id="kl-plan-x" aria-label="閉じる">×</button>';
+    hd.querySelector('#kl-plan-x').onclick=e=>{e.preventDefault();e.stopPropagation();closePlanModal()};
+
+    const scroll=document.createElement('div');
+    scroll.id='kl-plan-scroll';
 
     const box=document.createElement('div');
     box.id='kl-plan-box';
 
     if(IS_PLAY_APP){
-      box.innerHTML='<h3>'+r.title+'</h3>'
+      box.innerHTML=statusHtml
         +'<div class="pl-sub">'+r.body+'<br>すでにProアカウントをお持ちの場合は、ログイン後に下のボタンからプラン状態を再読み込みしてください。</div>'
         +'<table class="pl-tbl">'
         +'<tr><th>項目</th><th>Free</th><th>Pro</th></tr>'
@@ -360,24 +436,24 @@
         +'<tr><td>My Layout（PC/タブレット）</td><td>'+CONFIG.FREE_MYLAYOUT_MAX+'パターン</td><td>複数保存</td></tr>'
         +'</table>'
         +'<div class="pl-btns">'
-        +'<button type="button" class="ab" id="pl-sync-btn">プラン状態を再読み込み</button>'
-        +'<button type="button" class="ab sm" id="pl-close-btn">閉じる</button>'
+        +'<button type="button" class="ab primary" id="pl-sync-btn">プラン状態を再読み込み</button>'
+        +'<button type="button" class="ab" id="pl-close-btn">閉じる</button>'
         +'</div>';
       box.querySelector('#pl-sync-btn').onclick=()=>refreshPlanFromFirestore(true);
-      box.querySelector('#pl-close-btn').onclick=closePlanModal;
+      box.querySelector('#pl-close-btn').onclick=e=>{e.preventDefault();e.stopPropagation();closePlanModal()};
     }else{
-      const priceHtml=isPro()?'':(
+      const priceHtml=pro?'':(
         '<div class="pl-price">'
         +'<div class="pl-opt"><span>月額プラン</span><b>¥'+CONFIG.PRICE_MONTHLY.toLocaleString()+' / 月</b><small>いつでも解約可能</small></div>'
         +'<div class="pl-opt rec"><span>年額プラン（おすすめ）</span><b>¥'+CONFIG.PRICE_YEARLY.toLocaleString()+' / 年</b><small>月あたり¥350・年間¥1,560お得</small></div>'
         +'</div>'
       );
-      const actionBtns=isPro()
-        ?(CONFIG.STRIPE_PORTAL_URL?'<button type="button" class="ab" id="pl-portal-btn">契約の管理（Stripe）</button>':'')
-        :'<button type="button" class="ab" id="pl-buy-y">年額プラン（¥'+CONFIG.PRICE_YEARLY.toLocaleString()+'）に登録</button>'
-         +'<button type="button" class="ab sm" id="pl-buy-m">月額プラン（¥'+CONFIG.PRICE_MONTHLY.toLocaleString()+'）に登録</button>';
+      const actionBtns=pro
+        ?(CONFIG.STRIPE_PORTAL_URL?'<button type="button" class="ab primary" id="pl-portal-btn">契約の管理（Stripe）</button>':'')
+        :'<button type="button" class="ab primary" id="pl-buy-y">年額プラン（¥'+CONFIG.PRICE_YEARLY.toLocaleString()+'）に登録</button>'
+         +'<button type="button" class="ab" id="pl-buy-m">月額プラン（¥'+CONFIG.PRICE_MONTHLY.toLocaleString()+'）に登録</button>';
 
-      box.innerHTML='<h3>'+r.title+'</h3>'
+      box.innerHTML=statusHtml
         +'<div class="pl-sub">'+r.body+'</div>'
         +'<table class="pl-tbl">'
         +'<tr><th>項目</th><th>Free</th><th>Pro</th></tr>'
@@ -389,8 +465,8 @@
         +priceHtml
         +'<div class="pl-btns">'
         +actionBtns
-        +'<button type="button" class="ab sm" id="pl-sync-btn">プラン状態を再確認</button>'
-        +'<button type="button" class="ab sm" id="pl-close-btn">閉じる</button>'
+        +'<button type="button" class="ab" id="pl-sync-btn">プラン状態を再確認</button>'
+        +'<button type="button" class="ab" id="pl-close-btn">閉じる</button>'
         +'</div>';
 
       const by=box.querySelector('#pl-buy-y');
@@ -400,14 +476,16 @@
       const bp=box.querySelector('#pl-portal-btn');
       if(bp)bp.onclick=()=>openCheckout(CONFIG.STRIPE_PORTAL_URL,'契約管理');
       box.querySelector('#pl-sync-btn').onclick=()=>refreshPlanFromFirestore(true);
-      box.querySelector('#pl-close-btn').onclick=closePlanModal;
+      box.querySelector('#pl-close-btn').onclick=e=>{e.preventDefault();e.stopPropagation();closePlanModal()};
     }
 
-    ov.appendChild(box);
+    scroll.appendChild(box);
+    ov.appendChild(hd);
+    ov.appendChild(scroll);
     document.body.appendChild(ov);
   }
 
-  /* --- Home badge & Settings Plan Card --- */
+  /* --- Home badge, Three-dot Menu & Settings Plan Card --- */
   function ensureHomeBadge(){
     const hq=document.getElementById('hq');
     if(!hq)return;
@@ -422,9 +500,32 @@
       pill.type='button';
       pill.id='kl-plan-pill';
       pill.className='kl-plan-pill';
-      pill.onclick=()=>showLimitModal('info');
+      pill.onclick=e=>{e.preventDefault();e.stopPropagation();showLimitModal('info')};
       row.appendChild(pill);
       row.appendChild(ver);
+    }
+  }
+
+  function wrapHomeMenu(){
+    if(typeof window.gMenu==='function'&&!window.gMenu._klPlanWrapped){
+      const orig=window.gMenu;
+      window.gMenu=function(home){
+        if(typeof window.g==='undefined'||!window.g){
+          if(typeof window.sheet==='function'){
+            const label=IS_PLAY_APP
+              ?'プラン状態（'+(isPro()?'Pro':'Free')+'）'
+              :'プラン・課金（'+(isPro()?'Pro':'Free')+'）';
+            window.sheet([
+              [label,()=>showLimitModal('info')],
+              ['設定（書体・色・判定）',window.setDlg],
+              ['AI設定',window.aiDlg]
+            ]);
+            return;
+          }
+        }
+        return orig.apply(this,arguments);
+      };
+      window.gMenu._klPlanWrapped=true;
     }
   }
 
@@ -454,7 +555,7 @@
       +'<button type="button" class="ab sm" id="pl-st-re">プラン状態を再確認</button>'
       +'</div>';
     const up=card.querySelector('#pl-st-up');
-    if(up)up.onclick=()=>showLimitModal('info');
+    if(up)up.onclick=e=>{e.preventDefault();e.stopPropagation();showLimitModal('info')};
     const re=card.querySelector('#pl-st-re');
     if(re)re.onclick=()=>refreshPlanFromFirestore(true);
   }
@@ -462,6 +563,7 @@
   function updateBadges(){
     syncAppName();
     ensureHomeBadge();
+    wrapHomeMenu();
     const pill=document.getElementById('kl-plan-pill');
     if(pill){
       const pro=isPro();
