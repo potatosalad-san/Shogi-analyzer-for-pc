@@ -60,22 +60,47 @@
   };
   let currentModalReason=null;
   let unlockTimer=null;
+  const MODAL_SEL='#kl-plan-ov,#senri-photo-ov,#senri-photo-loading,#senri-piece-ov';
 
-  function lockBackdrop(){
+  function setBackdropInert(on){
+    ['body > header','body > main'].forEach(sel=>{
+      const n=document.querySelector(sel);
+      if(n)n.inert=!!on;
+    });
+  }
+
+  function lockBackdrop(fullscreen){
     if(unlockTimer){clearTimeout(unlockTimer);unlockTimer=null}
     document.body.classList.add('senri-modal-open');
+    if(fullscreen)document.body.classList.add('senri-fullscreen-modal');
+    setBackdropInert(true);
   }
 
   function unlockBackdrop(){
     if(unlockTimer)clearTimeout(unlockTimer);
     unlockTimer=setTimeout(()=>{
       unlockTimer=null;
-      const hasOther=document.getElementById('kl-plan-ov')
-        ||document.getElementById('senri-photo-ov')
-        ||document.getElementById('senri-photo-loading');
-      if(!hasOther)document.body.classList.remove('senri-modal-open');
+      const hasPlan=!!document.getElementById('kl-plan-ov');
+      if(!hasPlan)document.body.classList.remove('senri-fullscreen-modal');
+      const hasOther=hasPlan
+        ||!!document.getElementById('senri-photo-ov')
+        ||!!document.getElementById('senri-photo-loading')
+        ||!!document.getElementById('senri-piece-ov');
+      if(!hasOther){
+        document.body.classList.remove('senri-modal-open');
+        setBackdropInert(false);
+      }
     },320);
   }
+
+  ['click','pointerdown','touchstart'].forEach(ev=>{
+    document.addEventListener(ev,e=>{
+      if(!document.body.classList.contains('senri-modal-open'))return;
+      if(e.target&&e.target.closest&&e.target.closest(MODAL_SEL))return;
+      e.stopImmediatePropagation();
+      if(e.cancelable)e.preventDefault();
+    },true);
+  });
 
   function todayKey(){
     const d=new Date();
@@ -290,7 +315,11 @@
   /* --- Styles --- */
   const css=document.createElement('style');
   css.textContent=''
-    +'body.senri-modal-open > header,body.senri-modal-open > main{pointer-events:none!important;user-select:none!important}'
+    +'body.senri-modal-open > *:not(#kl-plan-ov):not(#senri-photo-ov):not(#senri-photo-loading):not(#senri-piece-ov):not(#toast),'
+    +'body.senri-modal-open > *:not(#kl-plan-ov):not(#senri-photo-ov):not(#senri-photo-loading):not(#senri-piece-ov):not(#toast) *,'
+    +'body.senri-modal-open #fab,body.senri-modal-open #fabwrap,body.senri-modal-open #fabwrap *{pointer-events:none!important;user-select:none!important}'
+    +'body.senri-modal-open #fabwrap{visibility:hidden!important}'
+    +'body.senri-fullscreen-modal > header,body.senri-fullscreen-modal > main{visibility:hidden!important}'
     +'.kl-plan-pill{display:inline-flex;align-items:center;gap:6px;padding:4px 10px;border-radius:999px;font-size:11.5px;font-weight:700;border:1px solid var(--lg-border);background:var(--lg-surface-strong);color:var(--fg);cursor:pointer;align-self:flex-start}'
     +'.kl-plan-pill.pro{background:var(--ac);color:#fff;border-color:transparent}'
     +'.kl-plan-pill.warn{border-color:#e53935;color:#e53935}'
@@ -366,7 +395,7 @@
     const existing=document.getElementById('kl-plan-ov');
     if(existing)existing.remove();
     currentModalReason=reason||'info';
-    lockBackdrop();
+    lockBackdrop(true);
 
     const pro=isPro();
     const kCnt=activeKifuCount();
@@ -410,7 +439,7 @@
 
     const ov=document.createElement('div');
     ov.id='kl-plan-ov';
-    ['click','pointerdown','touchstart'].forEach(ev=>{
+    ['click','mousedown','mouseup','pointerdown','pointerup','touchstart','touchend'].forEach(ev=>{
       ov.addEventListener(ev,e=>e.stopPropagation());
     });
 

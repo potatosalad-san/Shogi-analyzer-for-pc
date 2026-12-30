@@ -14,7 +14,11 @@
     const st = document.createElement('style');
     st.id = 'senri-photo-style';
     st.textContent = [
-      'body.senri-modal-open > header,body.senri-modal-open > main{pointer-events:none!important;user-select:none!important}',
+      'body.senri-modal-open > *:not(#kl-plan-ov):not(#senri-photo-ov):not(#senri-photo-loading):not(#senri-piece-ov):not(#toast),' +
+      'body.senri-modal-open > *:not(#kl-plan-ov):not(#senri-photo-ov):not(#senri-photo-loading):not(#senri-piece-ov):not(#toast) *,' +
+      'body.senri-modal-open #fab,body.senri-modal-open #fabwrap,body.senri-modal-open #fabwrap *{pointer-events:none!important;user-select:none!important}',
+      'body.senri-modal-open #fabwrap{visibility:hidden!important}',
+      'body.senri-fullscreen-modal > header,body.senri-fullscreen-modal > main{visibility:hidden!important}',
       '@keyframes senriSpin{to{transform:rotate(360deg)}}',
       '@keyframes senriSpinRev{to{transform:rotate(-360deg)}}',
       '@keyframes senriBar{0%{transform:translateX(-100%)}100%{transform:translateX(260%)}}',
@@ -33,24 +37,38 @@
     document.head.appendChild(st);
   })();
 
+  function setBackdropInert(on) {
+    ['body > header', 'body > main'].forEach((sel) => {
+      const n = document.querySelector(sel);
+      if (n) n.inert = !!on;
+    });
+  }
+
   function lockBackdrop() {
     if (unlockTimer) { clearTimeout(unlockTimer); unlockTimer = null; }
     document.body.classList.add('senri-modal-open');
+    setBackdropInert(true);
   }
 
   function unlockBackdrop() {
     if (unlockTimer) clearTimeout(unlockTimer);
     unlockTimer = setTimeout(() => {
       unlockTimer = null;
-      const hasOther = document.getElementById('kl-plan-ov')
-        || document.getElementById('senri-photo-ov')
-        || document.getElementById('senri-photo-loading');
-      if (!hasOther) document.body.classList.remove('senri-modal-open');
+      const hasPlan = !!document.getElementById('kl-plan-ov');
+      if (!hasPlan) document.body.classList.remove('senri-fullscreen-modal');
+      const hasOther = hasPlan
+        || !!document.getElementById('senri-photo-ov')
+        || !!document.getElementById('senri-photo-loading')
+        || !!document.getElementById('senri-piece-ov');
+      if (!hasOther) {
+        document.body.classList.remove('senri-modal-open');
+        setBackdropInert(false);
+      }
     }, 320);
   }
 
   function stopEvents(node) {
-    ['click', 'pointerdown', 'touchstart'].forEach((ev) => {
+    ['click', 'mousedown', 'mouseup', 'pointerdown', 'pointerup', 'touchstart', 'touchend'].forEach((ev) => {
       node.addEventListener(ev, (e) => e.stopPropagation());
     });
   }
@@ -316,6 +334,7 @@
 
   function pickPiece(current, cb) {
     const ov = el('div', 'position:fixed;inset:0;z-index:20080;background:rgba(0,0,0,.5);display:flex;align-items:center;justify-content:center;padding:12px;box-sizing:border-box');
+    ov.id = 'senri-piece-ov';
     stopEvents(ov);
     const box = el('div', 'width:100%;max-width:360px;border-radius:20px;padding:14px;box-sizing:border-box;background:var(--bg,#fff);color:var(--fg,#111);display:flex;flex-direction:column;gap:10px');
     let gote = current ? current.w : false;
@@ -612,7 +631,7 @@
     say('ログイン状態を確認中…');
     const token = await getIdToken();
     if (!token) {
-      say('写真からの盤面読込にはログインが必要です [v4 ' + dbg.slice(-4).join(',') + ']');
+      say('写真からの盤面読込にはログインが必要です [v5 ' + dbg.slice(-4).join(',') + ']');
       return;
     }
     const input = document.createElement('input');
