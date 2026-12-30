@@ -63,14 +63,13 @@
 
     const visible=new Set();
     const frag=document.createDocumentFragment();
-    const allowAnim=!!(TAL&&L.length<=80);
 
     for(let i=0;i<L.length;i++){
       const o=L[i];
       if(o.x+BW<rx0||o.x>rx1||o.y+BH<ry0||o.y>ry1)continue;
       visible.add(o);
       if(mounted.has(o))continue;
-      const b=buildNode(o,keep,useSym,jdMap,allowAnim?TAL:null);
+      const b=buildNode(o,keep,useSym,jdMap,TAL);
       mounted.set(o,b);
       elToItem.set(b,o);
       frag.appendChild(b);
@@ -288,9 +287,14 @@
     TZ={box,wr,w,h:hh};
     window.applyZ();
 
-    const doAnim=!!(TAL&&L.length<=80);
-    t.classList.toggle('tanim',doAnim);
-    if(doAnim)setTimeout(()=>t.classList.remove('tanim'),Math.max(900,(mr-TAL.base)*35+600));
+    t.classList.toggle('tanim',!!TAL);
+    if(TAL){
+      const curVS=VS;
+      setTimeout(()=>{
+        t.classList.remove('tanim');
+        if(curVS)curVS.TAL=null;
+      },Math.max(900,(mr-TAL.base)*35+600));
+    }
 
     if(ks){
       t.scrollLeft=sl;t.scrollTop=sy;
