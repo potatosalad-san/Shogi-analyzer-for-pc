@@ -1,6 +1,23 @@
 /* Branch tree: slim columns + summary view (shows only the head of each variation) */
 (function(){
   if(typeof rTree!=='function')return;
+  if(!document.getElementById('senri-tree-perf')){
+    const st=document.createElement('style');
+    st.id='senri-tree-perf';
+    st.textContent=''
+      +'#tr .tn{backdrop-filter:none!important;-webkit-backdrop-filter:none!important;contain:layout style paint;transition:none!important;background:rgba(250,253,254,.96);box-shadow:0 2px 6px rgba(14,38,48,.10)}'
+      +'#tr .tn.v{background:rgba(225,239,254,.96)}'
+      +'#tr .tn.cu{background:rgba(214,240,243,.98)}'
+      +'@media(prefers-color-scheme:dark){'
+      +':root:not([data-theme="light"]) #tr .tn{background:rgba(30,44,54,.96);box-shadow:0 2px 8px rgba(0,0,0,.34)}'
+      +':root:not([data-theme="light"]) #tr .tn.v{background:rgba(32,58,86,.96)}'
+      +':root:not([data-theme="light"]) #tr .tn.cu{background:rgba(24,68,76,.98)}'
+      +'}'
+      +':root[data-theme="dark"] #tr .tn{background:rgba(30,44,54,.96);box-shadow:0 2px 8px rgba(0,0,0,.34)}'
+      +':root[data-theme="dark"] #tr .tn.v{background:rgba(32,58,86,.96)}'
+      +':root[data-theme="dark"] #tr .tn.cu{background:rgba(24,68,76,.98)}';
+    document.head.appendChild(st);
+  }
   const HEAD=3,CKEY='kl_tcompact';
   let compact=true;
   try{compact=localStorage.getItem(CKEY)!=='0'}catch(e){}
