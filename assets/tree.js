@@ -5,9 +5,13 @@
     const st=document.createElement('style');
     st.id='senri-tree-perf';
     st.textContent=''
-      +'#tr .tn{backdrop-filter:none!important;-webkit-backdrop-filter:none!important;contain:layout style paint;transition:none!important;background:rgba(250,253,254,.96);box-shadow:0 2px 6px rgba(14,38,48,.10)}'
+      +'#tr .tn{backdrop-filter:none!important;-webkit-backdrop-filter:none!important;contain:style;overflow:visible!important;z-index:1;transition:none!important;background:rgba(250,253,254,.96);box-shadow:0 2px 6px rgba(14,38,48,.10)}'
+      +'#tr .tn:has(.jb){z-index:5}'
+      +'#tr .tn.cu{z-index:6;background:rgba(214,240,243,.98)}'
+      +'#tr .tn .jb{position:absolute;top:-9px;left:-4px;margin:0;z-index:20;pointer-events:none}'
+      +'#tr .tn .jb.nw{left:auto;right:-4px}'
+      +'#tr .tn .tgl{z-index:20}'
       +'#tr .tn.v{background:rgba(225,239,254,.96)}'
-      +'#tr .tn.cu{background:rgba(214,240,243,.98)}'
       +'@media(prefers-color-scheme:dark){'
       +':root:not([data-theme="light"]) #tr .tn{background:rgba(30,44,54,.96);box-shadow:0 2px 8px rgba(0,0,0,.34)}'
       +':root:not([data-theme="light"]) #tr .tn.v{background:rgba(32,58,86,.96)}'
@@ -250,7 +254,7 @@
     box.style.cssText=`position:relative;width:${w}px;height:${hh}px;transform-origin:0 0;will-change:transform`;
     const NS='http://www.w3.org/2000/svg';
     const svg=document.createElementNS(NS,'svg');
-    svg.style.cssText='position:absolute;left:0;top:0;pointer-events:none';
+    svg.style.cssText='position:absolute;left:0;top:0;z-index:0;pointer-events:none';
     const pathEl=document.createElementNS(NS,'path');
     pathEl.setAttribute('fill','none');
     pathEl.setAttribute('style','stroke:var(--sub);stroke-width:1.5;opacity:.6');
