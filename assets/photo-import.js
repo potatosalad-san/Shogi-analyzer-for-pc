@@ -6,6 +6,75 @@
   };
   const HORDER = 'RBGSNLP';
   let dbg = [];
+  let unlockTimer = null;
+
+  (function injectPhotoStyles() {
+    if (document.getElementById('senri-photo-style')) return;
+    const st = document.createElement('style');
+    st.id = 'senri-photo-style';
+    st.textContent = [
+      'body.senri-modal-open > header,body.senri-modal-open > main{pointer-events:none!important;user-select:none!important}',
+      '@keyframes senriSpin{to{transform:rotate(360deg)}}',
+      '@keyframes senriSpinRev{to{transform:rotate(-360deg)}}',
+      '@keyframes senriBar{0%{transform:translateX(-100%)}100%{transform:translateX(260%)}}',
+      '@keyframes senriPulse{0%,100%{transform:scale(1);opacity:.92}50%{transform:scale(1.06);opacity:1}}',
+      '#senri-photo-loading{position:fixed;inset:0;z-index:20090;background:rgba(10,22,30,.52);backdrop-filter:blur(16px) saturate(180%);-webkit-backdrop-filter:blur(16px) saturate(180%);display:flex;align-items:center;justify-content:center;padding:20px;box-sizing:border-box}',
+      '#senri-photo-loading .spl-card{width:100%;max-width:340px;border-radius:28px;padding:26px 22px;box-sizing:border-box;background:var(--lg-surface-strong,rgba(255,255,255,.9));border:1px solid var(--lg-border,rgba(255,255,255,.78));box-shadow:0 20px 50px rgba(0,0,0,.28);display:flex;flex-direction:column;align-items:center;gap:14px;text-align:center;color:var(--fg,#132229)}',
+      '#senri-photo-loading .spl-orb{position:relative;width:72px;height:72px;display:flex;align-items:center;justify-content:center}',
+      '#senri-photo-loading .spl-ring1{position:absolute;inset:0;border-radius:50%;border:3px solid transparent;border-top-color:var(--ac,#0e7c86);border-right-color:rgba(var(--ac-rgb,14,124,134),.35);animation:senriSpin 1.1s linear infinite}',
+      '#senri-photo-loading .spl-ring2{position:absolute;inset:8px;border-radius:50%;border:2.5px solid transparent;border-bottom-color:var(--ac,#0e7c86);border-left-color:rgba(var(--ac-rgb,14,124,134),.25);animation:senriSpinRev 1.6s linear infinite}',
+      '#senri-photo-loading .spl-koma{width:32px;height:36px;display:flex;align-items:center;justify-content:center;background:var(--ac,#0e7c86);color:#fff;font-weight:800;font-size:15px;clip-path:polygon(50% 0,92% 18%,100% 100%,0 100%,8% 18%);animation:senriPulse 1.8s ease-in-out infinite}',
+      '#senri-photo-loading .spl-title{font-size:16px;font-weight:800;letter-spacing:.02em}',
+      '#senri-photo-loading .spl-sub{font-size:12.5px;color:var(--sub,#536872);line-height:1.55}',
+      '#senri-photo-loading .spl-track{width:100%;height:5px;border-radius:999px;background:rgba(var(--ac-rgb,14,124,134),.16);overflow:hidden}',
+      '#senri-photo-loading .spl-bar{width:42%;height:100%;border-radius:999px;background:linear-gradient(90deg,transparent,var(--ac,#0e7c86),transparent);animation:senriBar 1.35s ease-in-out infinite}',
+    ].join('');
+    document.head.appendChild(st);
+  })();
+
+  function lockBackdrop() {
+    if (unlockTimer) { clearTimeout(unlockTimer); unlockTimer = null; }
+    document.body.classList.add('senri-modal-open');
+  }
+
+  function unlockBackdrop() {
+    if (unlockTimer) clearTimeout(unlockTimer);
+    unlockTimer = setTimeout(() => {
+      unlockTimer = null;
+      const hasOther = document.getElementById('kl-plan-ov')
+        || document.getElementById('senri-photo-ov')
+        || document.getElementById('senri-photo-loading');
+      if (!hasOther) document.body.classList.remove('senri-modal-open');
+    }, 320);
+  }
+
+  function stopEvents(node) {
+    ['click', 'pointerdown', 'touchstart'].forEach((ev) => {
+      node.addEventListener(ev, (e) => e.stopPropagation());
+    });
+  }
+
+  function showLoading(title, sub) {
+    hideLoading();
+    lockBackdrop();
+    const ov = document.createElement('div');
+    ov.id = 'senri-photo-loading';
+    stopEvents(ov);
+    ov.innerHTML =
+      '<div class="spl-card">' +
+      '<div class="spl-orb"><div class="spl-ring1"></div><div class="spl-ring2"></div><div class="spl-koma">将</div></div>' +
+      '<div class="spl-title">' + (title || '盤面をAI解析中…') + '</div>' +
+      '<div class="spl-sub">' + (sub || '駒の位置と持ち駒を読み取っています。<br>初回は数秒かかります。') + '</div>' +
+      '<div class="spl-track"><div class="spl-bar"></div></div>' +
+      '</div>';
+    document.body.appendChild(ov);
+  }
+
+  function hideLoading() {
+    const ov = document.getElementById('senri-photo-loading');
+    if (ov) ov.remove();
+    unlockBackdrop();
+  }
 
   function fromSfen(sfen) {
     const parts = String(sfen || '').trim().split(/\s+/);
@@ -245,7 +314,8 @@
   const PALETTE = ['P', 'L', 'N', 'S', 'G', 'B', 'R', 'K', '+P', '+L', '+N', '+S', '+B', '+R'];
 
   function pickPiece(current, cb) {
-    const ov = el('div', 'position:fixed;inset:0;z-index:10080;background:rgba(0,0,0,.5);display:flex;align-items:center;justify-content:center;padding:12px;box-sizing:border-box');
+    const ov = el('div', 'position:fixed;inset:0;z-index:20080;background:rgba(0,0,0,.5);display:flex;align-items:center;justify-content:center;padding:12px;box-sizing:border-box');
+    stopEvents(ov);
     const box = el('div', 'width:100%;max-width:360px;border-radius:20px;padding:14px;box-sizing:border-box;background:var(--bg,#fff);color:var(--fg,#111);display:flex;flex-direction:column;gap:10px');
     let gote = current ? current.w : false;
     box.appendChild(el('div', 'font-weight:800;font-size:15px', '駒を選択'));
@@ -287,11 +357,17 @@
   }
 
   function openReview(file, data) {
+    const oldOv = document.getElementById('senri-photo-ov');
+    if (oldOv) oldOv.remove();
+    lockBackdrop();
+
     let st = parseState(data.sfen);
     let corners = (data.corners || []).map((p) => [p[0], p[1]]);
     let low = new Set((data.low_confidence || []).map((x) => (x.row - 1) + ',' + (x.col - 1)));
 
-    const ov = el('div', 'position:fixed;inset:0;z-index:10060;background:rgba(0,0,0,.55);display:flex;align-items:flex-end;justify-content:center;padding:8px;box-sizing:border-box');
+    const ov = el('div', 'position:fixed;inset:0;z-index:20060;background:rgba(0,0,0,.55);display:flex;align-items:flex-end;justify-content:center;padding:8px;box-sizing:border-box');
+    ov.id = 'senri-photo-ov';
+    stopEvents(ov);
     const box = el('div', 'width:100%;max-width:520px;max-height:94dvh;overflow-y:auto;border-radius:22px;padding:14px;box-sizing:border-box;background:var(--bg,#fff);color:var(--fg,#111);display:flex;flex-direction:column;gap:12px');
     ov.appendChild(box);
 
@@ -477,6 +553,7 @@
     reBtn.onclick = async () => {
       reBtn.disabled = true;
       status.textContent = '再解析中…';
+      showLoading('四隅に合わせて再解析中…', '指定された四隅で盤面と持ち駒を変換しています。');
       try {
         const token = await getIdToken();
         if (!token) throw new Error('ログインが必要です');
@@ -490,26 +567,35 @@
         status.textContent = '再解析しました。盤面を確認してください。';
       } catch (e) {
         status.textContent = '再解析に失敗しました: ' + (e.message || e);
+      } finally {
+        hideLoading();
+        reBtn.disabled = false;
       }
-      reBtn.disabled = false;
     };
+
+    function closeReview() {
+      URL.revokeObjectURL(url);
+      ov.remove();
+      unlockBackdrop();
+    }
 
     const actions = el('div', 'display:flex;gap:8px;justify-content:space-between;position:sticky;bottom:0;padding-top:6px;background:var(--bg,#fff)');
     const cancel = el('button', BTN, 'キャンセル');
     const ok = el('button', BTN_MAIN + ';flex:1', 'この内容で読み込む');
     cancel.type = 'button';
     ok.type = 'button';
-    cancel.onclick = () => { URL.revokeObjectURL(url); ov.remove(); };
-    ok.onclick = () => {
+    cancel.onclick = (e) => { e.preventDefault(); e.stopPropagation(); closeReview(); };
+    ok.onclick = (e) => {
+      e.preventDefault();
+      e.stopPropagation();
       const sfen = buildSfen(st);
       const now = new Date();
       const stamp = (now.getMonth() + 1) + '/' + now.getDate() + ' ' +
         String(now.getHours()).padStart(2, '0') + ':' + String(now.getMinutes()).padStart(2, '0');
       const o = window.mkGame('写真から読込 ' + stamp, { ch: [], c: '', sfen });
+      closeReview();
       window.openGame(o);
       if (typeof window.save === 'function') window.save();
-      URL.revokeObjectURL(url);
-      ov.remove();
       say('盤面を読み込みました！');
     };
     actions.appendChild(cancel);
@@ -519,7 +605,9 @@
     document.body.appendChild(ov);
   }
 
-  async function importFromPhoto() {
+  async function importFromPhoto(ev) {
+    if (ev && typeof ev.preventDefault === 'function') ev.preventDefault();
+    if (ev && typeof ev.stopPropagation === 'function') ev.stopPropagation();
     say('ログイン状態を確認中…');
     const token = await getIdToken();
     if (!token) {
@@ -532,11 +620,13 @@
     input.onchange = async () => {
       const file = input.files && input.files[0];
       if (!file) return;
-      say('写真を解析中…（初回は数秒かかります）');
+      showLoading('盤面をAI変換中…', '写真から駒の配置と持ち駒を読み取っています。<br>しばらくお待ちください。');
       try {
         const data = await callApi(file, token, null);
+        hideLoading();
         openReview(file, data);
       } catch (e) {
+        hideLoading();
         say('写真解析に失敗しました: ' + (e.message || e));
       }
     };
