@@ -523,7 +523,7 @@
     say('ログイン状態を確認中…');
     const token = await getIdToken();
     if (!token) {
-      say('写真からの盤面読込にはログインが必要です [v3 ' + dbg.slice(-4).join(',') + ']');
+      say('写真からの盤面読込にはログインが必要です [v4 ' + dbg.slice(-4).join(',') + ']');
       return;
     }
     const input = document.createElement('input');
@@ -547,28 +547,59 @@
 
   function mountButton() {
     if (document.getElementById('senri-photo-btn')) return;
+    const hbar = document.querySelector('#home .hbar');
     const btn = document.createElement('button');
     btn.id = 'senri-photo-btn';
     btn.type = 'button';
-    btn.textContent = '📷 写真読込';
     btn.title = '写真から将棋盤を読み込む';
-    btn.style.cssText = [
-      'position:fixed',
-      'right:14px',
-      'bottom:14px',
-      'z-index:900',
-      'padding:10px 14px',
-      'border-radius:999px',
-      'border:1px solid var(--lg-border,rgba(18,42,52,.18))',
-      'background:var(--ac,#1e3a5f)',
-      'color:#fff',
-      'font-size:13px',
-      'font-weight:600',
-      'box-shadow:0 4px 14px rgba(0,0,0,.22)',
-      'cursor:pointer',
-    ].join(';');
+    btn.innerHTML =
+      '<svg class="ic" viewBox="0 0 24 24" aria-hidden="true" style="width:16px;height:16px;flex:none;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round">' +
+      '<path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3l-2.5-3z"/>' +
+      '<circle cx="12" cy="13" r="3"/>' +
+      '</svg><span>写真読込</span>';
     btn.onclick = importFromPhoto;
-    document.body.appendChild(btn);
+
+    if (hbar) {
+      btn.style.cssText = [
+        'display:inline-flex',
+        'align-items:center',
+        'gap:5px',
+        'flex:none',
+        'white-space:nowrap',
+        'padding:10px 12px',
+        'border-radius:999px',
+        'border:1px solid var(--lg-border,rgba(255,255,255,.78))',
+        'background:var(--lg-surface-thin,rgba(255,255,255,.45))',
+        'backdrop-filter:var(--lg-blur,blur(24px))',
+        '-webkit-backdrop-filter:var(--lg-blur,blur(24px))',
+        'box-shadow:var(--lg-shadow-sm,0 4px 12px rgba(0,0,0,.09))',
+        'color:var(--fg,#132229)',
+        'font-size:13px',
+        'font-weight:600',
+        'cursor:pointer',
+      ].join(';');
+      hbar.appendChild(btn);
+    } else {
+      btn.style.cssText = [
+        'position:fixed',
+        'right:14px',
+        'bottom:14px',
+        'z-index:900',
+        'display:inline-flex',
+        'align-items:center',
+        'gap:5px',
+        'padding:10px 14px',
+        'border-radius:999px',
+        'border:1px solid var(--lg-border,rgba(18,42,52,.18))',
+        'background:var(--ac,#1e3a5f)',
+        'color:#fff',
+        'font-size:13px',
+        'font-weight:600',
+        'box-shadow:0 4px 14px rgba(0,0,0,.22)',
+        'cursor:pointer',
+      ].join(';');
+      document.body.appendChild(btn);
+    }
   }
 
   if (document.readyState === 'loading') {
