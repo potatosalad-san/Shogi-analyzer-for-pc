@@ -485,7 +485,7 @@
     document.body.appendChild(ov);
   }
 
-  /* --- Home badge, Three-dot Menu & Settings Plan Card --- */
+  /* --- Home badge, Header Three-dot Menu (next to bell) & Settings Plan Card --- */
   function ensureHomeBadge(){
     const hq=document.getElementById('hq');
     if(!hq)return;
@@ -510,18 +510,18 @@
     if(typeof window.gMenu==='function'&&!window.gMenu._klPlanWrapped){
       const orig=window.gMenu;
       window.gMenu=function(home){
-        if(typeof window.g==='undefined'||!window.g){
-          if(typeof window.sheet==='function'){
-            const label=IS_PLAY_APP
-              ?'プラン状態（'+(isPro()?'Pro':'Free')+'）'
-              :'プラン・課金（'+(isPro()?'Pro':'Free')+'）';
-            window.sheet([
-              [label,()=>showLimitModal('info')],
-              ['設定（書体・色・判定）',window.setDlg],
-              ['AI設定',window.aiDlg]
-            ]);
-            return;
-          }
+        const homeEl=document.getElementById('home');
+        const isHomeView=!!(homeEl&&homeEl.classList.contains('on'));
+        if(!home&&isHomeView&&typeof window.sheet==='function'){
+          const label=IS_PLAY_APP
+            ?'プラン状態（'+(isPro()?'Pro':'Free')+'）'
+            :'プラン・課金（'+(isPro()?'Pro':'Free')+'）';
+          window.sheet([
+            [label,()=>showLimitModal('info')],
+            ['設定（書体・色・判定）',window.setDlg],
+            ['AI設定',window.aiDlg]
+          ]);
+          return;
         }
         return orig.apply(this,arguments);
       };
