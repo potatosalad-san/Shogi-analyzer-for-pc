@@ -1,4 +1,4 @@
-/* Plan B: Position-based cross-reference, best-move response merge & mistake review tab */
+/* Plan B: Position-based cross-reference, best-move response merge & Home Mistake Review tab */
 (function(){
   'use strict';
   const LS_DONE='kl_mistake_done_v1';
@@ -18,7 +18,6 @@
     +'#rf-tabs{display:flex;gap:6px;padding:10px 14px 8px;border-bottom:1px solid var(--lg-border,rgba(128,128,128,.14))}'
     +'#rf-tabs button{flex:1;border:0;border-radius:999px;padding:8px 8px;font-size:12px;font-weight:700;cursor:pointer;background:var(--lg-surface-thin,rgba(128,128,128,.12));color:var(--sub,#666);transition:background .15s,color .15s;display:inline-flex;align-items:center;justify-content:center;gap:4px;white-space:nowrap}'
     +'#rf-tabs button.on{background:var(--ac,#007aff);color:#fff}'
-    +'#rf-tabs .rf-bdg{display:inline-flex;align-items:center;justify-content:center;min-width:16px;height:16px;padding:0 4px;border-radius:999px;font-size:10.5px;font-weight:800;background:#e53935;color:#fff}'
     +'#rf-bd{flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:12px 14px 18px;display:flex;flex-direction:column;gap:12px}'
     +'.rf-sec{font-size:11.5px;font-weight:800;color:var(--sub,#666);letter-spacing:.03em;margin:2px 2px -4px}'
     +'.rf-card{border-radius:16px;padding:11px 13px;background:var(--lg-surface,rgba(128,128,128,.08));border:1px solid var(--lg-border,rgba(128,128,128,.16));display:flex;flex-direction:column;gap:7px}'
@@ -40,11 +39,18 @@
     +'.rf-act{display:flex;gap:7px;flex-wrap:wrap;margin-top:2px}'
     +'.rf-btn{border:0;border-radius:999px;padding:7px 13px;font-size:12px;font-weight:700;cursor:pointer;background:var(--lg-surface-thin,rgba(128,128,128,.15));color:var(--fg,#111)}'
     +'.rf-btn.pri{background:var(--ac,#007aff);color:#fff}'
-    +'.rf-bar{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;padding:6px 8px;border-radius:14px;background:var(--lg-surface,rgba(128,128,128,.08));border:1px solid var(--lg-border,rgba(128,128,128,.14))}'
+    +'.rf-bar{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;padding:7px 10px;border-radius:14px;background:var(--lg-surface,rgba(128,128,128,.08));border:1px solid var(--lg-border,rgba(128,128,128,.14))}'
     +'.rf-seg{display:inline-flex;gap:3px;padding:2px;border-radius:999px;background:var(--lg-surface-thin,rgba(128,128,128,.12))}'
     +'.rf-seg button{border:0;border-radius:999px;padding:5px 11px;font-size:11.5px;font-weight:700;cursor:pointer;background:transparent;color:var(--sub,#666)}'
     +'.rf-seg button.on{background:var(--ac,#007aff);color:#fff}'
-    +'.rf-empty{text-align:center;color:var(--sub,#666);font-size:13px;padding:26px 12px;line-height:1.6}';
+    +'.rf-empty{text-align:center;color:var(--sub,#666);font-size:13px;padding:28px 14px;line-height:1.65}'
+    /* Home Mistake Review Tab */
+    +'#nmistake .rf-bdg{display:inline-flex;align-items:center;justify-content:center;min-width:16px;height:16px;padding:0 4px;margin-left:4px;border-radius:999px;font-size:10px;font-weight:800;background:#e53935;color:#fff;vertical-align:middle}'
+    +'#p-mistake{display:none;flex:1;min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:10px 14px 96px;box-sizing:border-box}'
+    +'#p-mistake .rf-wrap{max-width:760px;margin:0 auto;display:flex;flex-direction:column;gap:12px}'
+    +'#home[data-mistake="1"] #homeSlider{display:none!important}'
+    +'#home[data-mistake="1"] #p-mistake{display:block!important}'
+    +'#home[data-subtab] #p-mistake{display:none!important}';
   document.head.appendChild(css);
 
   function loadDoneMap(){
@@ -187,7 +193,7 @@
     }catch(e){}
   }
 
-  /* Add opponent's new move + AI best response (instead of copying the whole practical game line) */
+  /* Add opponent's new move + AI best response */
   function mergeWithBestResponse(base,basePath,srcChild,srcGameTitle){
     try{
       if(typeof relink==='function')relink(base.root,null);
@@ -311,9 +317,10 @@
     return results;
   }
 
-  /* Find all positions where the player deviated from study (joseki) games on their own turn */
-  function findJosekiMistakes(srcGame,mySide){
+  /* Find all positions where a practical game deviated from study (joseki) games on player's own turn */
+  function findJosekiMistakesForGame(srcGame,studies){
     if(!srcGame||!srcGame.root)return[];
+    const mySide=srcGame.me===1?1:0;
     try{
       if(typeof relink==='function')relink(srcGame.root,null);
       if(!srcGame.root.st&&typeof init==='function')srcGame.root.st=init();
@@ -331,13 +338,13 @@
       if(nextIdx>=0)p.push(nextIdx);
       n=next;d++;
     }
-    const studies=activeGames().filter(o=>o!==srcGame&&o.id!==srcGame.id&&o.kind!=='practice');
     const byMove=new Map();
 
     for(const item of line){
       if(!item.key||!item.next)continue;
       if(item.side!==mySide)continue;
       for(const b of studies){
+        if(b===srcGame||b.id===srcGame.id)continue;
         const idx=ensureGameIndex(b);
         if(!idx)continue;
         const m=idx.byKey.get(item.key);
@@ -351,6 +358,8 @@
         if(!rec){
           rec={
             id:key,
+            srcGame,
+            mySide,
             moveNum:item.depth+1,
             srcPath:item.path,
             playedLab:item.next.lab,
@@ -367,6 +376,18 @@
       }
     }
     return Array.from(byMove.values()).sort((a,b)=>a.moveNum-b.moveNum);
+  }
+
+  function findAllHomeMistakes(){
+    const games=activeGames();
+    const studies=games.filter(o=>o.kind!=='practice');
+    const practices=games.filter(o=>o.kind==='practice').sort((a,b)=>(b.t||0)-(a.t||0));
+    const all=[];
+    for(const pr of practices){
+      const list=findJosekiMistakesForGame(pr,studies);
+      for(const item of list)all.push(item);
+    }
+    return {all,practicesCount:practices.length,studiesCount:studies.length};
   }
 
   function tagHtml(o){
@@ -387,6 +408,7 @@
     if(el)el.remove();
   }
 
+  /* Game-view Reference Modal (2 tabs: current position & study match) */
   function openRefModal(defaultTab,targetGame){
     closeModal();
     const cg=targetGame||(typeof g!=='undefined'?g:null);
@@ -394,10 +416,6 @@
     const cn=(targetGame&&targetGame!==g)?null:(typeof cur!=='undefined'?cur:null);
     let activeTab=defaultTab||'pos';
     if(!cn&&activeTab==='pos')activeTab='match';
-    let quizMode=false;
-
-    const mySideInitial=cg.me===1?1:0;
-    const initMistakes=findJosekiMistakes(cg,mySideInitial);
 
     const ov=document.createElement('div');
     ov.id='rf-ov';
@@ -410,19 +428,12 @@
       +'<div id="rf-tabs">'
       +(cn?'<button type="button" data-t="pos">この局面の参照</button>':'')
       +'<button type="button" data-t="match">研究棋譜と照合</button>'
-      +'<button type="button" data-t="review">間違え復習'+(initMistakes.length?'<span class="rf-bdg">'+initMistakes.length+'</span>':'')+'</button>'
       +'</div><div id="rf-bd"></div></div>';
     document.body.appendChild(ov);
     ov.querySelector('#rf-x').onclick=e=>{e.stopPropagation();closeModal()};
 
     const bd=ov.querySelector('#rf-bd');
     const tabs=[...ov.querySelectorAll('#rf-tabs button')];
-
-    function updateReviewBadge(cnt){
-      const tb=tabs.find(b=>b.dataset.t==='review');
-      if(!tb)return;
-      tb.innerHTML='間違え復習'+(cnt?'<span class="rf-bdg">'+cnt+'</span>':'');
-    }
 
     function renderPosTab(){
       bd.innerHTML='';
@@ -433,7 +444,7 @@
       }
       const hits=findPosHits(cg,cn);
       if(!hits.length){
-        bd.innerHTML='<div class="rf-empty">この局面と一致する他の棋譜はまだありません。<br>「研究棋譜と照合」や「間違え復習」タブから全体を確認できます。</div>';
+        bd.innerHTML='<div class="rf-empty">この局面と一致する他の棋譜はまだありません。<br>「研究棋譜と照合」タブから、実戦全体の一致確認ができます。</div>';
         return;
       }
       const curNexts=(cn.ch||[]).filter(c=>c&&!c.sg);
@@ -580,116 +591,194 @@
       });
     }
 
-    function renderReviewTab(){
-      bd.innerHTML='';
-      const mySide=cg.me===1?1:0;
-      const mistakes=findJosekiMistakes(cg,mySide);
-      updateReviewBadge(mistakes.length);
-      const doneMap=loadDoneMap();
-
-      const bar=document.createElement('div');
-      bar.className='rf-bar';
-      bar.innerHTML='<div class="rf-seg"><button type="button" data-s="0" class="'+(mySide===0?'on':'')+'">自分：先手</button><button type="button" data-s="1" class="'+(mySide===1?'on':'')+'">自分：後手</button></div>'
-        +'<button type="button" class="rf-btn" id="rf-quiz-tgl">'+(quizMode?'クイズ中：正解を隠す':'クイズ：正解を隠す')+'</button>';
-      bar.querySelectorAll('[data-s]').forEach(b=>{
-        b.onclick=()=>{
-          cg.me=+b.dataset.s;
-          if(typeof saveGame==='function')saveGame(cg);
-          renderReviewTab();
-        };
-      });
-      bar.querySelector('#rf-quiz-tgl').onclick=()=>{
-        quizMode=!quizMode;
-        renderReviewTab();
-      };
-      bd.appendChild(bar);
-
-      if(!mistakes.length){
-        const empty=document.createElement('div');
-        empty.className='rf-empty';
-        empty.innerHTML='定跡（研究棋譜）との間違えは見つかりませんでした。<br>先手・後手が逆の場合は上のボタンで切り替えて確認してください。';
-        bd.appendChild(empty);
-        return;
-      }
-
-      const doneCount=mistakes.filter(m=>doneMap[m.id]).length;
-      const sec=document.createElement('div');
-      sec.className='rf-sec';
-      sec.textContent='定跡との間違え：'+mistakes.length+'件（復習済み '+doneCount+'/'+mistakes.length+'）';
-      bd.appendChild(sec);
-
-      mistakes.forEach(mk=>{
-        const isDone=!!doneMap[mk.id];
-        const card=document.createElement('div');
-        card.className='rf-card'+(isDone?' done':'');
-        const mainRef=mk.refs[0];
-        const allExpected=[];
-        mk.refs.forEach(r=>r.expected.forEach(x=>{if(allExpected.indexOf(x)<0)allExpected.push(x)}));
-
-        const ansHtml=quizMode
-          ?'<span class="rf-mv quiz" data-reveal="1">タップして定跡の正解を表示</span>'
-          :allExpected.slice(0,4).map(x=>'<span class="rf-mv good">定跡: '+esc(x)+'</span>').join('');
-
-        card.innerHTML='<div class="rf-top">'
-          +'<span class="rf-tag '+(isDone?'ok':'ng')+'">'+mk.moveNum+'手目'+(isDone?'・復習済':'・間違え')+'</span>'
-          +tagHtml(mainRef.base)
-          +'<div class="rf-ti">'+esc(mainRef.base.title||'(無題)')+(mk.refs.length>1?' ほか'+(mk.refs.length-1)+'件':'')+'</div>'
-          +'</div>'
-          +'<div class="rf-moves">'
-          +'<span class="rf-mv bad">実戦: '+esc(mk.playedLab)+'</span>'
-          +ansHtml
-          +'</div>'
-          +'<div class="rf-act"></div>';
-
-        const rev=card.querySelector('[data-reveal]');
-        if(rev){
-          rev.onclick=()=>{
-            rev.outerHTML=allExpected.slice(0,4).map(x=>'<span class="rf-mv good">定跡: '+esc(x)+'</span>').join('');
-          };
-        }
-
-        const act=card.querySelector('.rf-act');
-
-        const retryBtn=document.createElement('button');
-        retryBtn.type='button';
-        retryBtn.className='rf-btn pri';
-        retryBtn.textContent='この局面で復習（1手前へ）';
-        retryBtn.onclick=()=>jumpTo(cg,mk.srcPath);
-        act.appendChild(retryBtn);
-
-        const baseBtn=document.createElement('button');
-        baseBtn.type='button';
-        baseBtn.className='rf-btn';
-        baseBtn.textContent='定跡の正解を見る';
-        baseBtn.onclick=()=>jumpTo(mainRef.base,mainRef.basePath);
-        act.appendChild(baseBtn);
-
-        const doneBtn=document.createElement('button');
-        doneBtn.type='button';
-        doneBtn.className='rf-btn';
-        doneBtn.textContent=isDone?'未復習に戻す':'復習済みにする';
-        doneBtn.onclick=()=>{
-          const m=loadDoneMap();
-          if(m[mk.id])delete m[mk.id];
-          else m[mk.id]=Date.now();
-          saveDoneMap(m);
-          renderReviewTab();
-        };
-        act.appendChild(doneBtn);
-
-        bd.appendChild(card);
-      });
-    }
-
     function setTab(t){
       activeTab=t;
       tabs.forEach(b=>b.classList.toggle('on',b.dataset.t===t));
       if(t==='pos'&&cn)renderPosTab();
-      else if(t==='review')renderReviewTab();
       else renderMatchTab();
     }
     tabs.forEach(b=>{b.onclick=()=>setTab(b.dataset.t)});
     setTab(activeTab);
+  }
+
+  /* Home Mistake Review Tab */
+  let homeQuizMode=false;
+  let homeOnlyUndone=true;
+
+  function renderHomeMistakePane(){
+    const pane=document.getElementById('p-mistake');
+    if(!pane)return;
+    const {all,practicesCount,studiesCount}=findAllHomeMistakes();
+    const doneMap=loadDoneMap();
+    const undoneCount=all.filter(m=>!doneMap[m.id]).length;
+    updateHomeMistakeBadge(undoneCount);
+
+    const list=homeOnlyUndone?all.filter(m=>!doneMap[m.id]):all;
+
+    pane.innerHTML='<div class="rf-wrap"></div>';
+    const wrap=pane.querySelector('.rf-wrap');
+
+    const bar=document.createElement('div');
+    bar.className='rf-bar';
+    bar.innerHTML='<div class="rf-seg">'
+      +'<button type="button" data-f="undone" class="'+(homeOnlyUndone?'on':'')+'">未復習 ('+undoneCount+')</button>'
+      +'<button type="button" data-f="all" class="'+(!homeOnlyUndone?'on':'')+'">すべて ('+all.length+')</button>'
+      +'</div>'
+      +'<button type="button" class="rf-btn" id="hm-quiz">'+(homeQuizMode?'クイズ中：正解を隠す':'クイズ：正解を隠す')+'</button>';
+    bar.querySelectorAll('[data-f]').forEach(b=>{
+      b.onclick=()=>{
+        homeOnlyUndone=b.dataset.f==='undone';
+        renderHomeMistakePane();
+      };
+    });
+    bar.querySelector('#hm-quiz').onclick=()=>{
+      homeQuizMode=!homeQuizMode;
+      renderHomeMistakePane();
+    };
+    wrap.appendChild(bar);
+
+    if(!practicesCount||!studiesCount){
+      const empty=document.createElement('div');
+      empty.className='rf-empty';
+      empty.innerHTML='実戦棋譜と定跡・研究棋譜がそろうと、定跡との間違えがここに自動で集まります。<br>'
+        +'（現在：実戦 '+practicesCount+'件 ／ 定跡・研究 '+studiesCount+'件）';
+      wrap.appendChild(empty);
+      return;
+    }
+
+    if(!list.length){
+      const empty=document.createElement('div');
+      empty.className='rf-empty';
+      empty.innerHTML=all.length
+        ?'未復習の間違えはありません！すべて復習済みです。<br>「すべて」に切り替えると過去の復習記録も見られます。'
+        :'実戦棋譜と定跡（研究棋譜）の食い違いは見つかりませんでした。';
+      wrap.appendChild(empty);
+      return;
+    }
+
+    const sec=document.createElement('div');
+    sec.className='rf-sec';
+    sec.textContent='定跡との間違え復習（表示 '+list.length+'件 ／ 全 '+all.length+'件）';
+    wrap.appendChild(sec);
+
+    list.forEach(mk=>{
+      const isDone=!!doneMap[mk.id];
+      const card=document.createElement('div');
+      card.className='rf-card'+(isDone?' done':'');
+      const mainRef=mk.refs[0];
+      const allExpected=[];
+      mk.refs.forEach(r=>r.expected.forEach(x=>{if(allExpected.indexOf(x)<0)allExpected.push(x)}));
+
+      const ansHtml=homeQuizMode
+        ?'<span class="rf-mv quiz" data-reveal="1">タップして定跡の正解を表示</span>'
+        :allExpected.slice(0,4).map(x=>'<span class="rf-mv good">定跡: '+esc(x)+'</span>').join('');
+
+      card.innerHTML='<div class="rf-top">'
+        +'<span class="rf-tag '+(isDone?'ok':'ng')+'">'+mk.moveNum+'手目'+(isDone?'・復習済':'・間違え')+'</span>'
+        +tagHtml(mk.srcGame)
+        +'<div class="rf-ti">'+esc(mk.srcGame.title||'(無題)')+'</div>'
+        +'</div>'
+        +'<div class="rf-meta">対象定跡：'+esc(mainRef.base.title||'(無題)')+(mk.refs.length>1?' ほか'+(mk.refs.length-1)+'件':'')+'</div>'
+        +'<div class="rf-moves">'
+        +'<span class="rf-mv bad">実戦: '+esc(mk.playedLab)+'</span>'
+        +ansHtml
+        +'</div>'
+        +'<div class="rf-act"></div>';
+
+      const rev=card.querySelector('[data-reveal]');
+      if(rev){
+        rev.onclick=()=>{
+          rev.outerHTML=allExpected.slice(0,4).map(x=>'<span class="rf-mv good">定跡: '+esc(x)+'</span>').join('');
+        };
+      }
+
+      const act=card.querySelector('.rf-act');
+
+      const retryBtn=document.createElement('button');
+      retryBtn.type='button';
+      retryBtn.className='rf-btn pri';
+      retryBtn.textContent='この局面で復習（1手前へ）';
+      retryBtn.onclick=()=>jumpTo(mk.srcGame,mk.srcPath);
+      act.appendChild(retryBtn);
+
+      const baseBtn=document.createElement('button');
+      baseBtn.type='button';
+      baseBtn.className='rf-btn';
+      baseBtn.textContent='定跡の正解を見る';
+      baseBtn.onclick=()=>jumpTo(mainRef.base,mainRef.basePath);
+      act.appendChild(baseBtn);
+
+      const doneBtn=document.createElement('button');
+      doneBtn.type='button';
+      doneBtn.className='rf-btn';
+      doneBtn.textContent=isDone?'未復習に戻す':'復習済みにする';
+      doneBtn.onclick=()=>{
+        const m=loadDoneMap();
+        if(m[mk.id])delete m[mk.id];
+        else m[mk.id]=Date.now();
+        saveDoneMap(m);
+        renderHomeMistakePane();
+      };
+      act.appendChild(doneBtn);
+
+      wrap.appendChild(card);
+    });
+  }
+
+  function updateHomeMistakeBadge(cnt){
+    const tab=document.getElementById('nmistake');
+    if(!tab)return;
+    tab.innerHTML='間違え復習'+(cnt>0?'<span class="rf-bdg">'+cnt+'</span>':'');
+  }
+
+  function setHomeMistakeMode(on){
+    const home=document.getElementById('home');
+    const tabs=document.getElementById('homeTabs');
+    const tab=document.getElementById('nmistake');
+    if(!home||!tabs||!tab)return;
+    if(on){
+      home.dataset.mistake='1';
+      tabs.querySelectorAll('.pill').forEach(p=>p.classList.toggle('on',p===tab));
+      renderHomeMistakePane();
+    }else{
+      delete home.dataset.mistake;
+      tab.classList.remove('on');
+    }
+  }
+
+  function ensureHomeMistakeTab(){
+    const home=document.getElementById('home');
+    const tabs=document.getElementById('homeTabs');
+    const slider=document.getElementById('homeSlider');
+    if(!home||!tabs||!slider)return;
+
+    if(!document.getElementById('nmistake')){
+      const btn=document.createElement('button');
+      btn.type='button';
+      btn.className='pill';
+      btn.id='nmistake';
+      btn.textContent='間違え復習';
+      btn.onclick=e=>{
+        e.stopPropagation();
+        setHomeMistakeMode(true);
+      };
+      const ntr=document.getElementById('ntr');
+      if(ntr&&ntr.parentNode===tabs)ntr.insertAdjacentElement('afterend',btn);
+      else tabs.appendChild(btn);
+
+      tabs.addEventListener('click',e=>{
+        const p=e.target&&e.target.closest?e.target.closest('.pill'):null;
+        if(p&&p.id!=='nmistake'){
+          setHomeMistakeMode(false);
+        }
+      },true);
+    }
+
+    if(!document.getElementById('p-mistake')){
+      const pane=document.createElement('div');
+      pane.id='p-mistake';
+      slider.insertAdjacentElement('afterend',pane);
+    }
   }
 
   /* Replace legacy mergePick with the new auto-matching modal */
@@ -710,7 +799,9 @@
   btn.onclick=()=>openRefModal('pos');
 
   let lastSig='';
-  function syncBtn(){
+  let lastHomeSig='';
+  function syncUI(){
+    ensureHomeMistakeTab();
     const ref=document.getElementById('lp-play')||document.getElementById('lp-eng')||document.getElementById('cs')||document.getElementById('mn');
     if(ref&&ref.parentNode===hd){
       if(btn.nextSibling!==ref||btn.parentNode!==hd)hd.insertBefore(btn,ref);
@@ -719,6 +810,20 @@
     }
     let v='home';
     try{v=view}catch(e){}
+
+    if(v==='home'){
+      const games=activeGames();
+      const hSig=games.length+'|'+games.reduce((a,o)=>a+(o.t||0),0)+'|'+Object.keys(loadDoneMap()).length;
+      if(hSig!==lastHomeSig){
+        lastHomeSig=hSig;
+        const {all}=findAllHomeMistakes();
+        const doneMap=loadDoneMap();
+        updateHomeMistakeBadge(all.filter(m=>!doneMap[m.id]).length);
+        const home=document.getElementById('home');
+        if(home&&home.dataset.mistake==='1')renderHomeMistakePane();
+      }
+    }
+
     const show=(v==='game'&&typeof g!=='undefined'&&!!g);
     btn.style.display=show?'inline-flex':'none';
     if(!show){lastSig='';return}
@@ -736,6 +841,6 @@
     }
   }
 
-  syncBtn();
-  setInterval(syncBtn,500);
+  syncUI();
+  setInterval(syncUI,600);
 })();
