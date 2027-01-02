@@ -1,4 +1,5 @@
 try{const s=document.createElement('script');s.src='assets/plan.js';s.defer=true;document.head.appendChild(s)}catch(x){}
+try{const s=document.createElement('script');s.src='assets/kifu-fix.js';s.defer=true;document.head.appendChild(s)}catch(x){}
 /* UI tweaks: My Layout controls moved to settings, duplicate comment tab removed, single engine entry point */
 (function(){
   try{
